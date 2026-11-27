@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16803F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Desafio em Dupla">
+<meta name="description" content="Protocolo alimentar de 63 dias da Letícia e do Gabriel.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Protocolo em Dupla</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: app de uma coluna, navegação inferior fixa; cada fase tem sua cor. */
+/* Paleta branco + verde, tema único claro */
+:root{
+  --bg:#FFFFFF; --surface:#FFFFFF; --surface2:#F0F8F3; --ink:#10281B; --muted:#4F6658; --line:#D6EADD;
+  --primary:#16803F; --primary-ink:#FFFFFF; --primary-soft:#E4F4EA;
+  --water:#0E8A63; --water-soft:#DDF3EA; --gold:#16803F; --gold-soft:#E4F4EA; --danger:#B42318;
+  --f1:#16803F; --f2:#0E8A63; --f3:#4C9A2A; --f4:#0B6B4F; --f5:#2F9E5B; --f6:#0E5A33;
+  color-scheme:light;
+  --font-body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-head:"Space Grotesk","Inter",system-ui,sans-serif;
+  --r:16px; --shadow:0 1px 2px rgba(20,35,27,.06),0 6px 18px rgba(20,35,27,.06);
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+.num{font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--font-head);letter-spacing:-.015em;text-wrap:balance;margin:0}
+h1{font-size:24px} h2{font-size:20px} h3{font-size:16px}
+.app{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px calc(96px + env(safe-area-inset-bottom,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.brand small{display:block;color:var(--muted);font-size:13px}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:600;padding:7px 14px;border-radius:999px;min-height:38px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--primary);color:var(--primary-ink)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);min-width:0}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--muted)} .small{font-size:13px} .tiny{font-size:12px}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--c,var(--primary)) 16%,transparent);color:var(--c,var(--primary))}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:600;font-size:15px;padding:10px 16px;border-radius:12px;min-height:44px;cursor:pointer}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid color-mix(in srgb,var(--primary) 55%,transparent);outline-offset:2px}
+.bar{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--c,var(--primary));transition:width .3s ease}
+.note{background:var(--surface2);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--muted)}
+.warn{background:var(--gold-soft);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:13px}
+/* nav */
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+nav.bottom .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+nav.bottom button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;min-height:52px;cursor:pointer}
+nav.bottom button svg{width:22px;height:22px}
+nav.bottom button[aria-current="page"]{color:var(--primary);background:var(--primary-soft)}
+/* hoje */
+.hero{border-left:6px solid var(--c)}
+.dayline{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.dayline .big{font-family:var(--font-head);font-size:40px;font-weight:700;line-height:1;color:var(--c)}
+.people{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pcard{background:var(--surface2);border-radius:12px;padding:10px 12px}
+.pcard.me{outline:2px solid var(--primary)}
+.pcard b{font-size:14px}
+.water{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+.ring{--p:0;width:108px;height:108px;border-radius:50%;background:conic-gradient(var(--water) calc(var(--p)*1%),var(--water-soft) 0);display:grid;place-items:center}
+.ring>div{width:84px;height:84px;border-radius:50%;background:var(--surface);display:grid;place-items:center;text-align:center;line-height:1.15}
+.ring b{font-size:20px;font-family:var(--font-head)}
+.wbtns{display:flex;flex-wrap:wrap;gap:8px}
+.wbtns button{border:1px solid var(--water);color:var(--water);background:transparent;font:inherit;font-weight:600;font-size:14px;border-radius:999px;padding:8px 12px;min-height:40px;cursor:pointer}
+.wbtns button.minus{border-color:var(--line);color:var(--muted)}
+.slot{padding:0;overflow:hidden}
+.slot>header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;cursor:pointer;user-select:none}
+.slot>header .t{display:flex;align-items:center;gap:10px;min-width:0}
+.slot .chk{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;color:transparent}
+.slot.done .chk{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+.slot .chk svg{width:16px;height:16px}
+.slot .who{display:flex;gap:4px;flex:none}
+.av{width:24px;height:24px;border-radius:50%;font-size:11px;font-weight:700;display:grid;place-items:center;background:var(--surface2);color:var(--muted);border:1.5px solid var(--line)}
+.av.on{background:var(--primary-soft);color:var(--primary);border-color:var(--primary)}
+.slot .body{border-top:1px solid var(--line);padding:12px 16px 16px;display:flex;flex-direction:column;gap:10px}
+.slot.collapsed .body{display:none}
+.opt{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surface);text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%;display:flex;flex-direction:column;gap:6px}
+.opt:hover{border-color:color-mix(in srgb,var(--primary) 50%,var(--line))}
+.opt.sel{border-color:var(--primary);background:var(--primary-soft)}
+.opt .oh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.opt .oh b{font-size:15px}
+.opt ul{margin:0;padding-left:18px;font-size:14px;color:var(--muted)}
+.opt .badges{display:flex;gap:6px;flex-wrap:wrap}
+.b-sug{--c:var(--gold)} .b-eb{--c:var(--f2)}
+.more{border:0;background:transparent;color:var(--primary);font:inherit;font-size:13px;font-weight:600;padding:4px 0;cursor:pointer;text-align:left}
+.grams{background:var(--surface2);border-radius:10px;padding:8px 10px;font-size:13px}
+.grams span{display:inline-block;margin:2px 6px 2px 0}
+details.orient{font-size:13px;color:var(--muted)}
+details.orient summary{cursor:pointer;font-weight:600;color:var(--ink)}
+/* dias */
+.phase-block{display:flex;flex-direction:column;gap:10px}
+.dgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.dtile{aspect-ratio:1;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font:inherit;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;max-width:100%}
+.dtile b{font-size:16px;font-family:var(--font-head)}
+.dtile .dots{display:flex;gap:3px}
+.dtile .dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.dtile .dots i.on{background:var(--c)}
+.dtile.done{background:color-mix(in srgb,var(--c) 18%,var(--surface));border-color:var(--c)}
+.dtile.cur{border-width:3px;border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 25%,transparent)}
+/* compras */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;padding:7px 13px;border-radius:999px;min-height:38px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--c,var(--primary));border-color:var(--c,var(--primary));color:var(--primary-ink)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl td.r{text-align:right;white-space:nowrap}
+.tbl tr.got td{color:var(--muted);text-decoration:line-through}
+.tbl input{width:22px;height:22px;accent-color:var(--primary);cursor:pointer}
+.cat-h{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700;margin:14px 0 2px}
+/* receitas */
+.rec{border-top:1px solid var(--line);padding:12px 0;display:flex;flex-direction:column;gap:6px}
+.rec:first-of-type{border-top:0}
+.search{width:100%;font:inherit;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);min-height:44px}
+/* progresso */
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:620px){.pgrid{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:600}
+.field input{font:inherit;font-size:16px;color:var(--ink);padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);min-height:44px;width:100%}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.ph{aspect-ratio:3/4;border-radius:12px;border:1.5px dashed var(--line);background:var(--surface2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--muted);position:relative;overflow:hidden;cursor:pointer;max-width:100%}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph span.lbl{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;border-radius:6px;padding:1px 6px;font-weight:600;z-index:1}
+.ph input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.ph.busy::after{content:"Enviando…";position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff;font-weight:600}
+.badges-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.badge{border-radius:14px;padding:12px;background:var(--surface2);display:flex;gap:10px;align-items:center;opacity:.55}
+.badge.on{opacity:1;background:var(--gold-soft)}
+.badge svg{width:28px;height:28px;flex:none;color:var(--muted)}
+.badge.on svg{color:var(--gold)}
+.badge b{font-size:13px;display:block;line-height:1.25}
+.badge small{font-size:11px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--surface2);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-family:var(--font-head);font-size:20px}
+.stat small{font-size:11px;color:var(--muted)}
+.overlay{position:fixed;inset:0;z-index:60;background:rgba(8,16,12,.55);display:grid;place-items:center;padding:16px}
+.overlay .card{max-width:420px;width:100%}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;box-shadow:var(--shadow)}
+.cartbtn{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--primary);color:var(--primary-ink);font:inherit;font-size:14px;font-weight:700;padding:8px 14px;border-radius:999px;min-height:44px;cursor:pointer;box-shadow:var(--shadow)}
+.cartbtn svg{width:20px;height:20px}
+.cartbtn[aria-current="page"]{outline:3px solid color-mix(in srgb,var(--primary) 35%,transparent)}
+.status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.status.ok i{background:var(--primary)} .status.local i{background:var(--gold)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="app" id="app">
+  <div class="top">
+    <div class="brand"><h1>Protocolo em Dupla</h1><small>Letícia + Gabriel · 63 dias · 6 fases</small></div>
+    <div class="stack" style="gap:4px;align-items:flex-end">
+      <div class="row" style="gap:8px;flex-wrap:nowrap">
+      <button class="cartbtn" id="cartbtn" aria-label="Abrir lista de compras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg><span>Lista</span></button>
+      <div class="seg" role="group" aria-label="Quem está usando">
+        <button id="me-g" aria-pressed="false">Gabriel</button>
+        <button id="me-l" aria-pressed="false">Letícia</button>
+      </div></div>
+      <div class="status" id="status"><i></i><span>Conectando…</span></div>
+    </div>
+  </div>
+  <main id="view" class="stack" aria-live="polite"></main>
+</div>
+
+<nav class="bottom" aria-label="Seções">
+  <div class="in">
+    <button data-go="hoje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Hoje</button>
+    <button data-go="dias"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Dias</button>
+    <button data-go="compras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>Lista</button>
+    <button data-go="receitas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>Receitas</button>
+    <button data-go="progresso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Progresso</button>
+  </div>
+</nav>
+
+<script>
+/* =====================================================================
+   CONTEÚDO — transcrito dos 6 planos originais, dos e-books das fases 2–6
+   e do manual "Protocolo alimentar em dupla" (cardápio sugerido e compras)
+   ===================================================================== */
+const PEOPLE=[{id:"gabriel",nome:"Gabriel",ini:"G"},{id:"leticia",nome:"Letícia",ini:"L"}];
+const WATER_GOAL=4000;
+const SHOT=["½ limão","1 pitada de gengibre em pó (ou 1 pedaço da raiz ralado)","1 pitada de açafrão","5 g de creatina","50 ml de água (só para diluir)"];
+const ORIENT_CAFE="Café sempre sem açúcar e sem adoçante. O ovo pode ser cozido, grelhado ou mexido. Pincele a frigideira com pouco azeite ou manteiga.";
+const ORIENT_CHA="Se for lactante, use camomila, hortelã ou erva-doce. O chá pode ser de sachê, misturado em água saborizada ou com gás, sempre feito quente e depois diluído.";
+const ORIENT_LANCHE="Refeição mais importante: é ela que ameniza a fome da noite, não pule. Dá para levar na marmita. Evite repetir a mesma opção em dias seguidos.";
+const ORIENT_JANTAR="Prefira carne branca (frango/peixe). Quanto mais cedo, melhor: 18:00 às 19:30 é o ideal. Legumes crus, cozidos, grelhados, refogados ou em sopa/caldo.";
+const ORIENT_CEIA="A ceia é um aconchego, pode ser feita ou não. Faça quando estiver indo para a cama. O chocolate pode ir para 30 min a 1 h depois do almoço.";
+const ORIENT_ALMOCO="Legumes e verduras são metade do prato, à vontade. Evite purê, farofa e risoto. Tempere a salada com sal, temperos naturais e menos de 1 colher de chá de azeite.";
+
+const PH=[
+ {n:1,nome:"Reeduque-se",c:"var(--f1)",dias:[1,7],agua:"300 a 500 ml",jejum:null},
+ {n:2,nome:"Choque metabólico",c:"var(--f2)",dias:[8,14],agua:"300 a 500 ml",jejum:null},
+ {n:3,nome:"Detox do seu corpo",c:"var(--f3)",dias:[15,21],agua:"300 a 500 ml",jejum:"Tente o jejum fisiológico de 12 h (ex.: última refeição 20:00, primeira 8:00). Ritual da manhã, café e chá sem adoçar não quebram o jejum. Sem carne vermelha e sem arroz/macarrão nesta semana: só tubérculos."},
+ {n:4,nome:"Ativação metabólica",c:"var(--f4)",dias:[22,35],agua:"500 ml",jejum:"O plano sugere jejum intermitente de 16 h, 3 vezes na semana. Em dia de jejum, no lanche da manhã só o chá; ao quebrar o jejum no almoço, sem carboidrato. Se ficar inseguro, siga o plano normal."},
+ {n:5,nome:"Aceleração metabólica",c:"var(--f5)",dias:[36,49],agua:"700 ml a 1 L",jejum:null},
+ {n:6,nome:"Manutenção metabólica",c:"var(--f6)",dias:[50,63],agua:"700 ml a 1 L",jejum:"O plano sugere jejum intermitente de 16 h 2 vezes na semana OU 20 h 1 vez na semana. Ao quebrar no almoço, sem carboidrato (feijão pode). Se ficar inseguro, siga o plano normal."},
+];
+const phaseOf=d=>PH.find(p=>d>=p.dias[0]&&d<=p.dias[1]);
+const weekOf=d=>Math.ceil(d/7);
+
+/* Slots: id, nome, obrigatório para "dia completo" */
+const SLOTN={ritual:"Ao acordar",cafe:"Café da manhã",lmanha:"Lanche da manhã",almoco:"Almoço",ltarde:"Lanche da tarde",ltarde2:"Lanche da tarde 2",jantar:"Jantar",ceia:"Ceia"};
+
+/* Opções de cada fase (plano original). sug = pratos do cardápio sugerido do manual que correspondem a esta opção */
+const O=(t,it,extra)=>Object.assign({t,it},extra||{});
+const ritual=ph=>[O("Água + shot",["Água: "+ph.agua+" ao acordar (enquanto faz higiene e skincare)",...SHOT.map(s=>"Shot: "+s)],{sug:["Shot"],nota:"Se treinar antes das 7:00, tome café puro como pré-treino e o café da manhã como pós-treino."})];
+const almoco=(it,sug,nota)=>[O("Prato do almoço",it,{sug,nota:ORIENT_ALMOCO+(nota?" "+nota:"")})];
+const chaMan=[O("Chá",["1 xícara de chá da sua escolha"],{sug:["Chá"],nota:ORIENT_CHA}),O("Chá + castanhas",["1 xícara de chá","30 g de castanhas (se precisar)"],{sug:["Chá e castanhas"]})];
+const ceiaBase=[O("Chá calmante",["Camomila, melissa ou erva-doce"],{sug:["Chá"]}),O("Um docinho",["20 g de chocolate 70% cacau"],{sug:["Chocolate"]})];
+
+const SLOTS={
+1:{ritual:ritual(PH[0]),
+ cafe:[O("Ovos, fruta e mandioca",["2 ovos","1 fruta","1 cs de aveia","100 g de mandioca cozida","1 xícara de café sem adoçar"],{sug:["Ovos, fruta e mandioca"]}),
+  O("Patê com torradas",["100 g de frango ou atum","1 cs de creme de ricota","7 mini torradas de arroz integral","Café sem adoçar (opcional)"],{sug:["Patê com torradas"]}),
+  O("Crepioca",["2 ovos","2 cs de tapioca","½ cs de chia","Recheio: 30 g de queijo, 30 g de tomate, orégano a gosto","1 xícara de café sem adoçar"],{sug:["Crepioca salgada"]})],
+ lmanha:chaMan,
+ almoco:almoco(["120 g de carne (pesar pronta)","100 g de arroz, mandioca ou batata","Legumes e verduras à vontade"],["Frango + mandioca F1","Patinho + batata doce F1","Tilápia + arroz F1","Frango + arroz F1","Tilápia + mandioca F1"],"Pode dividir o carboidrato (50 g de um, 50 g de outro)."),
+ ltarde:[O("Panqueca de banana",["1 ovo","1 banana","2 cs de farelo de aveia","½ cs de cacau em pó","Canela","Preparo: misture tudo no garfo e leve à frigideira","1 xícara de café sem adoçar"],{sug:["Panqueca de banana"]}),
+  O("Ovos e fruta",["2 ovos cozidos","1 fruta","1 café sem adoçar"],{sug:["Ovos e maçã"]}),
+  O("Pão de queijo de airfryer",["1 ovo","2 cs de tapioca","½ cs de chia","50 g de frango","1 cs de creme de ricota","Preparo: misture no garfo, coloque em forminhas de silicone e leve à airfryer","Café sem adoçar (opcional)"],{sug:["Pão de queijo airfryer"]})],
+ jantar:[O("Carne + legumes",["120 g de carne","Legumes e verduras à vontade"],{sug:["Frango e legumes"]}),
+  O("Omelete",["2 ovos","1 cs de farelo de aveia","50 g de frango ou atum","1 cs de creme de ricota","1 tomate picado","Preparo: misture no garfo e leve à frigideira"],{sug:["Omelete fase 1"]}),
+  O("Sopa de legumes",["Legumes à vontade","120 g de carne"],{sug:["Sopa de frango"]})],
+ ceia:ceiaBase},
+2:{ritual:ritual(PH[1]),
+ cafe:[O("Ovos e salada de frutas",["2 ovos mexidos","150 g de salada de frutas","1 cs de aveia em flocos","1 café sem adoçar"],{sug:["Ovos e salada de frutas"]}),
+  O("Toast de ovos",["Patê: 2 ovos amassados + 1 cs de creme de ricota","1 fatia de pão","Preparo: misture os ovos cozidos com a ricota e passe na fatia de pão","1 café sem adoçar"],{sug:["Toast de ovos"],rec:"Ovo toast"}),
+  O("Pão de queijo fake",["1 ovo","2 cs de tapioca","½ cs de chia","60 g de frango desfiado","1 cs de creme de ricota","1 pitada de fermento","Preparo: misture, monte os pães e leve ao forno ou airfryer","1 café sem adoçar"],{sug:["Pão de queijo fake"],rec:"Pão de queijo fake"})],
+ lmanha:chaMan,
+ almoco:almoco(["120 g de carne (pesar pronta)","50 g de carboidrato","Legumes e verduras à vontade"],["Frango + arroz F2","Patinho + mandioca F2","Tilápia + batata doce F2","Frango + batata doce F2","Tilápia + arroz F2"],"Carbo: arroz, mandioca, batata doce/inglesa, abóbora, moranga, baroa, cenoura, beterraba. Legumes: folhas, tomate, cebola, pepino, chuchu, abobrinha, couve-flor, quiabo, berinjela, vagem, repolho."),
+ ltarde:[O("Pudim proteico",["1 iogurte natural desnatado","1 cs de chia","1 dose de whey","1 fruta da sua escolha","1 café sem adoçar"],{sug:["Pudim proteico"],rec:"Pudim proteico"}),
+  O("Sanduíche natural",["1 fatia de pão (dividida ao meio)","100 g de frango ou atum","1 cs de creme de ricota","Tomate e alface (opcional)"],{sug:["Sanduíche de atum"],rec:"Sanduiche natural"}),
+  O("Iogurte de whey + fruta",["1 bebida láctea ou iogurte de whey (mín. 15 g de proteína)","1 fruta"],{sug:["Iogurte proteico e fruta"]})],
+ jantar:[O("Carne + legumes",["120 g de carne","Legumes e verduras à vontade"],{sug:["Tilápia e legumes"]})],
+ ceia:ceiaBase},
+3:{ritual:ritual(PH[2]),
+ cafe:[O("Suco verde",["Escolha 1: 1 maçã, 2 rodelas de abacaxi ou 1 kiwi","2 folhas de couve","2 folhas de hortelã","1 lasca pequena de gengibre","200 ml de água de coco natural (ou água mineral com gelo)","Café sem adoçar (opcional)"],{sug:["Suco verde"],rec:"Suco verde",nota:"Pode fazer na noite anterior ou congelar os sólidos picados num saquinho e bater de manhã. Não use água de coco industrializada."}),
+  O("Suco rosa",["100 g de beterraba","1 laranja ou maçã","½ limão","1 lasca pequena de gengibre","200 ml de água de coco natural (ou água mineral com gelo)","Café sem adoçar (opcional)"],{sug:["Suco rosa"],rec:"Suco de beterraba"})],
+ lmanha:[O("Chá + fruta",["1 xícara de chá da sua escolha","1 fruta (1 unidade pequena ou 100 g da fruta grande)"],{sug:["Chá e fruta"],nota:"Não use castanhas nesta fase."})],
+ almoco:almoco(["120 g de carne branca (pesar pronta)","100 g de carboidrato (só tubérculos)","Legumes e verduras à vontade"],["Frango + batata doce F3","Tilápia + mandioca F3","Frango + mandioca F3","Tilápia + batata doce F3"],"Sem carne vermelha. Sem arroz, macarrão, purê, farofa ou risoto nesta semana. Dica: dá para fazer sopa com legumes, carbo e carne."),
+ ltarde:[O("Panqueca simples",["2 ovos","1 banana","Canela","Preparo: misture no garfo e doure na frigideira","1 café sem adoçar"],{sug:["Panqueca simples"],rec:"Panqueca"}),
+  O("Três frutas e ovo",["3 frutas da sua escolha, picadas","1 cs de chia","1 ovo cozido","1 café sem adoçar"],{sug:["Três frutas e ovo"]}),
+  O("Mandioca e ovos",["100 g de mandioca cozida (ou na airfryer)","2 ovos","1 café sem adoçar"],{sug:["Mandioca e ovos"],rec:"Mandioca/ batata doce"})],
+ jantar:[O("Carne branca + carbo + legumes",["120 g de carne branca","50 g de carboidrato","Legumes e verduras à vontade"],{sug:["Tilápia e batata 50g","Frango e batata 50g"]}),
+  O("Sopa/caldo com carne",["120 g de carne branca","Caldo ou sopa com legumes e temperos desidratados"],{sug:["Sopa de frango"],rec:"Sopa de legumes"})],
+ ceia:[O("Chá calmante",["Camomila, melissa ou erva-doce"],{sug:["Chá"]}),
+  O("Fruta cozida",["1 maçã ou 1 pera cozida com pouca água e canela"],{sug:["Maçã cozida"],rec:"Fruta cozida",nota:"A fruta cozida quebra o jejum: conte esse horário como a última refeição."})]},
+4:{ritual:ritual(PH[3]),
+ cafe:[O("Cuscuz com ovos",["2 ovos mexidos","40 g de cuscuz","Escolha um: 30 g de queijo ou 1 cs de creme de ricota","1 café sem adoçar"],{sug:["Cuscuz com ovos"],rec:"Cuscuz de micro"}),
+  O("Pão, ovos e fruta",["100 g de fruta da sua escolha","1 cs de aveia","1 fatia de pão","2 ovos","30 g de queijo","1 café sem adoçar"],{sug:["Pão, ovos e fruta"]}),
+  O("Shake",["Escolha: 100 g de mamão ou 1 banana","1 dose de whey","2 cs de aveia","½ cs de cacau em pó","200 ml de água de coco natural (ou água com gelo)"],{sug:["Shake"],rec:"Shake"})],
+ lmanha:[O("Chá",["1 caneca de chá da sua escolha"],{sug:["Chá"],nota:"O chá não quebra o jejum, as castanhas sim. Em dia de jejum, só o chá. "+ORIENT_CHA}),O("Chá + castanhas",["1 caneca de chá","30 g de castanhas (opcional)"],{sug:["Chá e castanhas"]})],
+ almoco:almoco(["120 g de carne (pesar pronta)","100 g de carboidrato","Legumes e verduras à vontade"],["Frango + arroz F4","Patinho + mandioca F4","Tilápia + batata doce F4","Frango + batata doce F4","Tilápia + arroz F4","Frango + mandioca F4","Patinho + batata doce F4","Tilápia + mandioca F4"],"Quando quebrar o jejum no almoço, não coma o carboidrato."),
+ ltarde:[O("Bolo de banana (150 g)",["150 g de bolo de tabuleiro (receita do e-book)","Café sem adoçar (opcional)"],{rec:"Bolo de banana"}),
+  O("Patê",["120 g de frango ou atum","1 cs de creme de ricota","10 mini bolachas de arroz integral","1 café sem adoçar"],{sug:["Patê fase 4"],rec:"Patê"}),
+  O("Mingau proteico",["30 g de aveia em flocos","Canela","1 dose de whey","1 banana pequena","1 café sem adoçar"],{sug:["Mingau proteico"],rec:"Mingau proteico"})],
+ jantar:[O("Carne branca + legumes",["120 g de carne branca","Legumes e verduras à vontade (sem carboidrato)"],{sug:["Frango e legumes","Tilápia e legumes"]})],
+ ceia:[O("Chá calmante",["Camomila, melissa ou erva-doce"],{sug:["Chá"],nota:"Chocolate quebra o jejum, chá não."}),O("Um docinho",["20 g de chocolate 70% cacau"],{sug:["Chocolate"]})]},
+5:{ritual:ritual(PH[4]),
+ cafe:[O("Mamão, pão e ovos",["100 g de mamão","1 cs de aveia","2 ovos","Escolha um: 1 fatia de pão de forma ou 1 pão de sal","30 g de queijo","1 café sem adoçar"],{sug:["Mamão, pão e ovos"]}),
+  O("Crepioca doce",["2 ovos","2 cs de tapioca","½ cs de chia","Recheio: 30 g de queijo + 1 banana com canela","1 café sem adoçar"],{sug:["Crepioca doce"],rec:"Crepioca doce"}),
+  O("Tapioca com patê + fruta",["100 g de fruta da sua escolha","1 cs de aveia","Tapioca: 2 cs de tapioca + ½ cs de chia","Recheio (patê): 100 g de frango desfiado + 1 cs de creme de ricota","Café sem adoçar (opcional)"],{sug:["Tapioca com patê e frutas"]})],
+ lmanha:[O("Fruta, aveia e whey",["1 fruta da sua escolha","1 cs de aveia","1 dose de whey","1 caneca de chá ou café"],{sug:["Fruta, aveia e whey"],nota:"Ideias: creme de whey por cima da fruta, whey batido em pouca água, ou whey misturado ao café. Lactante: prefira chá e evite café.",rec:"Creme de whey"})],
+ almoco:almoco(["120 g de carne","100 g de carboidrato","50 g de feijão (opcional)","Legumes e verduras à vontade"],["Frango + arroz F5","Patinho + mandioca F5","Tilápia + batata doce F5","Frango + batata doce F5","Tilápia + arroz F5","Frango + mandioca F5","Patinho + batata doce F5","Tilápia + mandioca F5"],"O carboidrato pode ser dividido em 50 g + 50 g."),
+ ltarde:[O("Cappuccino proteico",["1 dose de café puro/expresso","1 dose de whey","Sem café: 1 dose de whey + 200 ml de água na coqueteleira"],{sug:["Cappuccino proteico"],rec:"Capucciono proteico"}),
+  O("Iogurte proteico",["1 iogurte ou bebida láctea proteica (acima de 10 g de proteína)"],{sug:["Iogurte proteico"]})],
+ ltarde2:[O("Torta de frango (200 g)",["200 g de torta de frango sem trigo (receita do e-book)","Café sem adoçar (opcional)"],{rec:"Torta de frango"})],
+ jantar:[O("Carne branca + carbo + legumes",["120 g de carne branca","50 g de carboidrato","Legumes e verduras à vontade"],{sug:["Frango e batata 50g","Tilápia e batata 50g"]}),
+  O("Mexidão",["2 ovos","50 g de arroz","30 g de queijo","Preparo: misture tudo numa frigideira"],{sug:["Mexidão"],rec:"Mexidão de ovo"})],
+ ceia:[O("Chá calmante",["Camomila, melissa ou erva-doce"],{sug:["Chá"]}),O("Pipoca",["30 g de pipoca (pesar o grão antes de estourar)","Temperar com sal, sem óleo (micro-ondas em vasilha de silicone ou pipoqueira elétrica)"],{sug:["Pipoca"]})]},
+6:{ritual:ritual(PH[5]),
+ cafe:[O("Monte seu café",["Escolha 1 proteína: 2 ovos · 100 g de carne desfiada (frango, peixe ou boi) · 1 dose de whey","Escolha 1 carboidrato: 50 g de cuscuz · 30 g de tapioca · 100 g de fruta com 1 cs de aveia · 1 pão francês · 1 fatia de pão integral · 2 pães de queijo pequenos · ½ banana-da-terra grelhada · 100 g de mandioca ou batata doce · 1 espiga de milho","Escolha 1 gordura: 30 g de queijo · 1 cs de creme de ricota · 10 g de manteiga · 20 g de pasta de amendoim","Café sem açúcar e sem adoçante"],{nota:"As receitas do e-book abaixo já montam combinações prontas."})],
+ lmanha:[O("Chá",["1 caneca de chá da sua escolha"],{sug:["Chá"],nota:"O chá não quebra o jejum, as castanhas sim. Em dia de jejum, só o chá."}),O("Chá + castanhas",["1 caneca de chá","30 g de castanhas (opcional)"],{sug:["Chá e castanhas"]})],
+ almoco:almoco(["120 g de carne (pesar pronta)","100 g de carboidrato","50 g de feijão (2x na semana, intercalado)","Legumes e verduras à vontade"],["Frango + arroz F6","Patinho + mandioca + feijão","Tilápia + batata doce F6","Frango + batata doce F6","Tilápia + arroz F6","Frango + mandioca F6","Patinho + batata doce + feijão","Tilápia + mandioca F6"],"Quando quebrar o jejum no almoço, sem carboidrato (o feijão pode)."),
+ ltarde:[O("Iogurte, whey e fruta",["1 iogurte natural desnatado","1 dose de whey","1 fruta","1 cs de aveia","Café sem adoçar (opcional)"],{sug:["Iogurte, whey e fruta"]}),
+  O("Iogurte proteico + fruta",["1 iogurte ou bebida láctea proteica","1 fruta"],{sug:["Iogurte proteico e fruta"]})],
+ jantar:[O("Carne branca + legumes",["120 g de carne branca","Legumes e verduras à vontade (sem carboidrato)"],{sug:["Frango e legumes","Tilápia e legumes"]})],
+ ceia:[O("Chá calmante",["Camomila, melissa ou erva-doce"],{sug:["Chá"],nota:"Chocolate e receitas quebram o jejum, chá não."}),O("Um docinho",["20 g de chocolate 70%"],{sug:["Chocolate"]})]},
+};
+const SLOT_ORDER=f=>["ritual","cafe","lmanha","almoco","ltarde"].concat(f===5?["ltarde2"]:[]).concat(["jantar","ceia"]);
+const REQUIRED=f=>SLOT_ORDER(f).filter(s=>s!=="ceia");
+const ORIENT={cafe:ORIENT_CAFE,lmanha:ORIENT_CHA,ltarde:ORIENT_LANCHE,ltarde2:ORIENT_LANCHE,jantar:ORIENT_JANTAR,ceia:ORIENT_CEIA};
+
+/* E-books de receitas (fases 2 a 6) */
+const R=(n,cat,ing,prep)=>({n,cat,ing,prep});
+const EB={
+2:[R("Ovo toast","cafe",["2 ovos cozidos","1 cs de creme de ricota","Sal a gosto","1 fatia de pão integral"],"Misture os ovos com o creme de ricota e sal, amasse o pão e coloque o patê de ovos por cima. Por cima, 1 cs de queijo ralado ou 1 fatia fina e leve à airfryer até tostar."),
+ R("Pão de queijo fake","cafe",["1 ovo","2 cs de tapioca + ½ cs de chia","20 g de queijo","60 g de frango","1 cs de creme de ricota"],"Num prato, junte ovo, tapioca, queijo, chia e sal. Misture bem e leve à frigideira untada com azeite, dourando dos dois lados. Quando estiver pronto, recheie com o patê de frango e creme de ricota."),
+ R("Sanduiche natural","ltarde",["1 fatia de pão integral","100 g de frango ou atum","1 cs de creme de ricota","Alface + tomate (opcional)"],"Combine o frango/atum com o creme de ricota, junte a salada e coloque no pão."),
+ R("Pudim proteico","ltarde",["1 pote de iogurte natural desnatado","1 dose de whey","1 cs de chia","100 g de frutas da sua escolha"],"Num pote de vidro pequeno com tampa, faça camadas de fruta picada e da mistura de iogurte com whey e chia. Deixe na geladeira durante a noite."),
+ R("Omelete turbo","jantar",["1 ovo","50 g de frango","Tomate picado","½ cs de farinha de linhaça ou psyllium","1 cs de creme de ricota","Temperos a gosto"],"Misture tudo num recipiente, leve à frigideira e doure dos dois lados."),
+ R("Tomate recheado","jantar",["2 tomates","100 g de frango, atum ou sardinha","Tempero a gosto"],"Retire a polpa do tomate com uma colher e lave para tirar as sementes. Refogue a polpa no azeite com cebola e temperos, junte a proteína, recheie os tomates e leve ao forno por 20 minutos."),
+ R("Abobrinha recheada","jantar",["1 abobrinha","1 tomate picado","1 cebola picada","Tempero a gosto"],"Corte a abobrinha no comprimento e tire o miolo. Recheie com tomate, cebola, temperos e um fio de azeite. Asse a 180 °C até dourar levemente."),
+ R("Bombom de uva","ceia",["1 dose de whey","Uvas verdes","30 g de chocolate 70% cacau"],"Faça um creme de whey com um pouco de água, misture as uvas, coloque em papel manteiga e congele por pelo menos 6 h. Derreta o chocolate, despeje por cima e volte ao congelador até firmar."),
+ R("Cracker de iogurte","ceia",["1 iogurte natural desnatado","1 dose de whey","100 g de frutas","30 g de castanhas sem sal ou 2 cs de granola sem açúcar","1 fio de mel"],"Misture iogurte e whey, espalhe numa forma com papel manteiga, cubra com frutas e castanhas/granola, regue com mel e congele por pelo menos 12 h.")],
+3:[R("Suco verde","cafe",["2 folhas de couve","Folhas de hortelã (ou outra folha verde-escura)","1 maçã ou 1 rodela de abacaxi ou 1 kiwi","1 lasca de gengibre","1 cs de linhaça","200 ml de água de coco natural ou água com gelo"],"Bata no liquidificador ou processador."),
+ R("Suco de beterraba","cafe",["1 rodela de beterraba crua","1 laranja ou 1 maçã","1 lasca de gengibre","200 ml de água de coco natural ou água com gelo"],"Bata no liquidificador ou processador."),
+ R("Panqueca","ltarde",["2 ovos","1 banana","Canela a gosto"],"Misture no garfo e doure na frigideira."),
+ R("Mandioca/ batata doce","ltarde",["100 g de mandioca ou batata doce picada","Temperos a gosto"],"Cozinhe no vapor, corte em rodelas e leve à airfryer até dourar."),
+ R("Omelete de legumes","jantar",["1 ovo","60 g de frango ou peixe","Tomate picado","Cenoura picada, brócolis","Pimentão vermelho picado","Temperos a gosto"],"Misture tudo no garfo, leve à frigideira e doure dos dois lados."),
+ R("Wrap de alface com frango grelhado","jantar",["120 g de frango grelhado","Alface, tomate, abacate"],"Coloque os ingredientes no centro de uma folha grande de alface e enrole."),
+ R("Abobrinha recheada","jantar",["1 abobrinha","1 tomate picado","1 cebola picada","Tempero a gosto","120 g de frango"],"Corte a abobrinha no comprimento e raspe o interior. Junte tomate, cebola, temperos e um fio de azeite e asse a 180 °C até dourar. O frango pode ir no recheio ou ao lado."),
+ R("Sopa de legumes","jantar",["1 cs de azeite + ½ cebola picada","1 dente de alho + 1 cenoura em rodelas","1 batata pequena em cubos + 1 abobrinha pequena em rodelas","½ pimentão vermelho + ½ tomate em cubos (200 g)","½ colher de chá de ervas secas, sal e pimenta","500 ml de água"],"Refogue cebola e alho no azeite. Junte legumes, tomate, água e temperos e cozinhe 15 a 20 min até amaciar. Para caldo, bata no liquidificador."),
+ R("Fruta cozida","ceia",["1 maçã ou pera","Canela a gosto"],"Descasque, tire o miolo e corte em pedaços. Leve à panela com canela e um pouco de água (e limão, se quiser) em fogo médio; ao ferver, baixe o fogo e cozinhe 15 a 20 min até ficar macia.")],
+4:[R("Cuscuz de micro","cafe",["1 xícara de cuscuz","1 xícara de água","1 pitada de sal"],"Numa tigela de vidro, misture cuscuz, água e sal, cubra e leve ao micro-ondas em potência alta por 3 a 5 min. Descanse e solte com um garfo."),
+ R("Shake","cafe",["100 g de mamão ou 1 banana","1 dose de whey","2 cs de aveia","½ cs de cacau em pó","200 ml de água de coco natural ou água com gelo"],"Bata no liquidificador ou processador."),
+ R("Bolo de banana","ltarde",["4 bananas caturra bem maduras (guarde uma para fatiar por cima)","4 ovos","1 xícara de aveia","2 cs de cacau em pó","Canela a gosto","1 pitada de fermento"],"Bata tudo no liquidificador, deixando o fermento por último só para misturar. Despeje na forma untada com manteiga, cubra com banana fatiada e canela e asse 25 min a 180 °C."),
+ R("Patê","ltarde",["100 g de frango ou atum","1 cs de creme de ricota"],"Misture."),
+ R("Mingau proteico","ltarde",["30 g de aveia em flocos","Canela","1 dose de whey","1 banana pequena","1 cs de cacau em pó"],"Cozinhe a aveia com água em fogo médio, mexendo sempre. Ao ferver, baixe o fogo e cozinhe 5 a 7 min. Junte a banana e os outros ingredientes."),
+ R("Pizza de berinjela","jantar",["Berinjela em fatias grossas","Molho de tomate","20 g de queijo curado ralado","Tomate, azeitonas","70 g de frango","Orégano, manjericão e azeite"],"Asse as fatias de berinjela a 200 °C até amaciar. Cubra com molho, frango, queijo e o restante, regue com azeite e asse até o queijo derreter."),
+ R("Fritada de vegetais","jantar",["2 ovos","Espinafre fresco","Tomates-cereja","Pimentão em cubos","20 g de queijo curado","Sal, pimenta e azeite"],"Refogue os vegetais numa frigideira que vá ao forno, despeje os ovos batidos e temperados, cubra com queijo e asse a 180 °C até firmar."),
+ R("Abobrinha recheada","jantar",["1 abobrinha","1 tomate picado","1 cebola picada","Tempero a gosto","120 g de frango"],"Corte a abobrinha no comprimento e raspe o interior. Junte tomate, cebola, temperos e um fio de azeite e asse a 180 °C até dourar. O frango pode ir no recheio ou ao lado.")],
+5:[R("Crepioca doce","cafe",["2 ovos","2 cs de tapioca + ½ cs de chia","Recheio: 30 g de queijo + 1 banana com canela"],"Misture ovos, tapioca e chia e doure dos dois lados na frigideira. Recheie com queijo e banana."),
+ R("Creme de whey","lmanha",["1 dose de whey","Um pouquinho de água"],"Misture até virar creme."),
+ R("Capucciono proteico","ltarde",["1 xícara de café puro ou expresso","1 dose de whey"],"Bata no liquidificador ou mixer."),
+ R("Torta de frango","ltarde2",["Recheio: 1 kg de peito de frango desfiado, molho de tomate, azeitona e milho a gosto","Massa: 4 cs de tapioca, 1 caixinha de creme de leite, 4 ovos, 1 cs de fermento"],"Bata a massa no liquidificador. Unte o tabuleiro, despeje parte da massa, coloque o recheio e cubra com o restante."),
+ R("Disco tapioca","ltarde2",["40 g de tapioca","Recheio: 100 g de frango, carne ou atum + 1 cs de creme de ricota"],"Aqueça o disco de tapioca na frigideira e recheie."),
+ R("Mingau de aveia","ltarde2",["40 g de aveia","1 banana","2 morangos (opcional)","1 cs de cacau em pó","1 dose de whey","10 g de pasta de amendoim (opcional)"],"Cozinhe a aveia com água até ferver, mexendo. Fora do fogo, junte banana, morangos, cacau, whey e pasta de amendoim."),
+ R("Mexidão de ovo","jantar",["2 ovos","50 g de arroz","30 g de queijo"],"Misture tudo na frigideira."),
+ R("Escondidinho","jantar",["100 g de frango","1 batata doce pequena","Cebola, tomate, pimentão e sal","1 fio de azeite","30 g de queijo"],"Cozinhe e amasse a batata doce. Refogue cebola, tomate e pimentão no azeite e junte o frango pronto. Monte camadas de purê e frango, cubra com queijo e leve à airfryer 8 a 10 min."),
+ R("Pizza low carb","jantar",["1 ovo","2 cs de farelo de aveia","1 cs de creme de ricota","Sal a gosto","Recheio: 1 cs de molho de tomate + 60 g de frango + 20 g de queijo curado + orégano"],"Misture ovo, farelo, sal e ricota e doure dos dois lados na frigideira. Recheie e leve à airfryer por 3 min."),
+ R("Bombom de whey","ceia",["1 dose de whey","Uvas verdes","30 g de chocolate 70% cacau"],"Faça um creme de whey com pouca água, misture as uvas, coloque em papel manteiga e congele por no mínimo 6 h. Cubra com o chocolate derretido e volte ao congelador até firmar."),
+ R("Craker de iogurte","ceia",["1 iogurte natural desnatado","1 dose de whey","100 g de frutas","30 g de castanhas sem sal ou 2 cs de granola sem açúcar","1 fio de mel"],"Misture iogurte e whey, espalhe em forma com papel manteiga, junte frutas e granola/castanhas e mel. Congele por no mínimo 12 h.")],
+6:[R("Cuscuz de micro","cafe",["50 g de cuscuz","1 xícara de água","1 pitada de sal","Recheio: 70 g de carne desfiada + 20 g de queijo"],"Numa tigela de vidro, misture cuscuz, água e sal, cubra e leve ao micro-ondas em potência alta 3 a 5 min. Descanse, solte com garfo e junte carne e queijo."),
+ R("Shake","cafe",["100 g de mamão ou 1 banana","1 dose de whey","2 cs de aveia","½ cs de cacau em pó","200 ml de água de coco natural ou água com gelo"],"Bata no liquidificador ou processador."),
+ R("Pão com ovo","cafe",["1 fatia de pão integral ou 1 pão francês","2 ovos","30 g de queijo"],"Cozinhe os ovos na frigideira untada com azeite, doure o pão na frigideira, junte o queijo, desligue o fogo e tampe até derreter."),
+ R("Tapiovo","cafe",["30 g de tapioca","2 ovos","30 g de queijo"],"Espalhe a tapioca na frigideira em fogo baixo até firmar, vire e quebre o ovo por cima. Sal, tampe até o ovo cozinhar e dobre ao meio."),
+ R("Banana na airfryer","cafe",["1 banana-da-terra","Canela em pó"],"Corte a banana com casca ao meio no comprimento, pincele manteiga na polpa, polvilhe canela e asse 15 min."),
+ R("Pudim proteico","ltarde",["1 iogurte natural desnatado","1 dose de whey","1 cs de chia","100 g de frutas"],"Num pote de vidro, alterne camadas de fruta e da mistura de iogurte, whey e chia. Deixe na geladeira de um dia para o outro."),
+ R("Enroladinho de banana","ltarde",["1 banana","60 g de frango ou carne","20 g de queijo curado"],"Asse a banana na airfryer a 180 °C por 15 min, amasse, recheie, enrole, cubra com queijo e volte à airfryer até dourar."),
+ R("Croquete de frango","ltarde",["200 g de batata amassada","100 g de frango","20 g de farelo de aveia","2 cs de creme de ricota"],"Misture batata, frango e farelo e forme bolinhas recheadas com pedacinhos de queijo. Asse na airfryer a 200 °C por 15 min."),
+ R("Fritada de vegetais","jantar",["2 ovos","Espinafre fresco","Tomates-cereja","Pimentão em cubos","20 g de queijo curado","Sal, pimenta e azeite"],"Refogue os vegetais numa frigideira que vá ao forno, despeje os ovos batidos, cubra com queijo e asse a 180 °C até firmar."),
+ R("Abobrinha recheada","jantar",["1 abobrinha","1 tomate picado","1 cebola picada","Tempero a gosto","120 g de frango"],"Corte a abobrinha no comprimento e raspe o interior. Junte tomate, cebola, temperos e um fio de azeite e asse a 180 °C até dourar."),
+ R("Macarrão de legumes","jantar",["1 cenoura + 1 abobrinha","½ cebola, 1 dente de alho","1 fio de azeite","Sal a gosto"],"Fatie os legumes em tiras finas com descascador. Doure cebola e alho no azeite, junte os legumes e o sal (tomate-cereja no fim, se quiser) e deixe al dente em fogo baixo. Sirva com frango ou carne."),
+ R("Doce de morango","ceia",["5 morangos congelados picados","Iogurte natural desnatado","40 g de chocolate 70% cacau"],"Misture morangos e iogurte, espalhe em papel manteiga e congele 12 h. Cubra com 30 g de chocolate derretido e volte ao congelador até firmar."),
+ R("Bombom de colher","ceia",["1 dose de whey","15 g de pasta de amendoim","½ cs de cacau em pó"],"Misture tudo.")],
+};
+/* receitas do e-book que entram como opção extra em cada refeição (as que já viraram opção do plano ficam só como "modo de preparo") */
+const EB_AS_OPT={2:{jantar:["Omelete turbo","Tomate recheado","Abobrinha recheada"],ceia:["Bombom de uva","Cracker de iogurte"]},
+ 3:{jantar:["Omelete de legumes","Wrap de alface com frango grelhado","Abobrinha recheada"]},
+ 4:{jantar:["Pizza de berinjela","Fritada de vegetais","Abobrinha recheada"]},
+ 5:{ltarde2:["Disco tapioca","Mingau de aveia"],jantar:["Escondidinho","Pizza low carb"],ceia:["Bombom de whey","Craker de iogurte"]},
+ 6:{cafe:["Cuscuz de micro","Shake","Pão com ovo","Tapiovo","Banana na airfryer"],ltarde:["Pudim proteico","Enroladinho de banana","Croquete de frango"],jantar:["Fritada de vegetais","Abobrinha recheada","Macarrão de legumes"],ceia:["Doce de morango","Bombom de colher"]}};
+const EB_SUG={"Tomate recheado":"Tomate recheado","Omelete turbo":"Omelete turbo","Disco tapioca":"Disco de tapioca","Mingau de aveia":"Mingau fase 5","Tapiovo":"Tapiovo","Pão com ovo":"Pão com ovo","Cuscuz de micro":"Cuscuz com frango","Enroladinho de banana":"Enroladinho de banana"};
+const EB_SUG_P={2:{"Abobrinha recheada":null},4:{"Abobrinha recheada":"Abobrinha recheada"},6:{"Abobrinha recheada":"Abobrinha recheada"}};
+
+/* Cardápio sugerido do manual (dias 1–63): café|lanche manhã ; almoço ; lanche(s)|jantar|ceia ; kcal,P,C,G por pessoa */
+const D=`Patê com torradas|Chá;Frango + mandioca F1;Ovos e maçã|Omelete fase 1|Chocolate;1384,124,107,52
+Crepioca salgada|Chá e castanhas;Patinho + batata doce F1;Pão de queijo airfryer|Sopa de frango|Chá;1596,136,107,69
+Ovos, fruta e mandioca|Chá;Tilápia + arroz F1;Panqueca de banana|Frango e legumes|Chocolate;1524,109,168,49
+Patê com torradas|Chá;Frango + mandioca F1;Ovos e maçã|Omelete fase 1|Chá;1264,122,97,43
+Crepioca salgada|Chá e castanhas;Patinho + batata doce F1;Pão de queijo airfryer|Sopa de frango|Chocolate;1716,138,116,78
+Ovos, fruta e mandioca|Chá;Frango + arroz F1;Panqueca de banana|Frango e legumes|Chá;1448,114,159,42
+Patê com torradas|Chá;Tilápia + mandioca F1;Ovos e maçã|Omelete fase 1|Chocolate;1340,118,107,51
+Ovos e salada de frutas|Chá;Frango + arroz F2;Sanduíche de atum|Tilápia e legumes|Chocolate;1257,124,97,43
+Toast de ovos|Chá e castanhas;Patinho + mandioca F2;Pudim proteico|Omelete turbo|Chá;1373,126,82,62
+Pão de queijo fake|Chá;Tilápia + batata doce F2;Iogurte proteico e fruta|Tomate recheado|Chocolate;1162,114,96,37
+Ovos e salada de frutas|Chá;Frango + arroz F2;Sanduíche de atum|Tilápia e legumes|Chá;1137,123,87,34
+Toast de ovos|Chá e castanhas;Patinho + mandioca F2;Pudim proteico|Omelete turbo|Chocolate;1493,127,91,71
+Pão de queijo fake|Chá;Frango + batata doce F2;Iogurte proteico e fruta|Tomate recheado|Chá;1087,118,87,30
+Ovos e salada de frutas|Chá;Tilápia + arroz F2;Sanduíche de atum|Tilápia e legumes|Chocolate;1212,118,97,42
+Suco rosa|Chá e fruta;Frango + batata doce F3;Três frutas e ovo|Sopa de frango|Maçã cozida;1248,97,164,28
+Suco verde|Chá e fruta;Tilápia + mandioca F3;Mandioca e ovos|Tilápia e batata 50g|Chá;1102,87,137,27
+Suco rosa|Chá e fruta;Frango + batata doce F3;Panqueca simples|Frango e batata 50g|Maçã cozida;1218,101,142,31
+Suco verde|Chá e fruta;Frango + mandioca F3;Três frutas e ovo|Sopa de frango|Chá;1203,94,152,28
+Suco rosa|Chá e fruta;Tilápia + batata doce F3;Mandioca e ovos|Tilápia e batata 50g|Maçã cozida;1148,89,149,27
+Suco verde|Chá e fruta;Frango + mandioca F3;Panqueca simples|Frango e batata 50g|Chá;1173,99,130,31
+Suco rosa|Chá e fruta;Frango + batata doce F3;Três frutas e ovo|Sopa de frango|Maçã cozida;1248,97,164,28
+Cuscuz com ovos|Chá;Frango + arroz F4;Patê fase 4|Frango e legumes|Chocolate;1501,145,107,52
+Pão, ovos e fruta|Chá e castanhas;Patinho + mandioca F4;Mingau proteico|Abobrinha recheada|Chá;1722,149,146,65
+Shake|Chá;Tilápia + batata doce F4;Patê fase 4|Tilápia e legumes|Chocolate;1421,145,135,36
+Cuscuz com ovos|Chá;Frango + arroz F4;Mingau proteico|Frango e legumes|Chá;1337,134,110,41
+Pão, ovos e fruta|Chá e castanhas;Patinho + mandioca F4;Patê fase 4|Abobrinha recheada|Chocolate;1887,160,143,76
+Shake|Chá;Frango + batata doce F4;Mingau proteico|Tilápia e legumes|Chá;1300,139,139,26
+Cuscuz com ovos|Chá;Tilápia + arroz F4;Patê fase 4|Frango e legumes|Chocolate;1457,139,107,51
+Pão, ovos e fruta|Chá;Frango + mandioca F4;Mingau proteico|Abobrinha recheada|Chocolate;1597,140,150,52
+Shake|Chá e castanhas;Patinho + batata doce F4;Patê fase 4|Tilápia e legumes|Chá;1590,159,132,50
+Cuscuz com ovos|Chá;Tilápia + arroz F4;Mingau proteico|Frango e legumes|Chocolate;1412,130,120,49
+Pão, ovos e fruta|Chá;Frango + mandioca F4;Patê fase 4|Abobrinha recheada|Chá;1522,148,128,46
+Shake|Chá e castanhas;Patinho + batata doce F4;Mingau proteico|Tilápia e legumes|Chocolate;1665,151,154,56
+Cuscuz com ovos|Chá;Frango + arroz F4;Patê fase 4|Frango e legumes|Chá;1381,144,98,44
+Pão, ovos e fruta|Chá;Tilápia + mandioca F4;Mingau proteico|Abobrinha recheada|Chocolate;1553,134,150,51
+Mamão, pão e ovos|Fruta, aveia e whey;Frango + arroz F5;Cappuccino proteico|Disco de tapioca|Frango e batata 50g|Pipoca;2005,197,188,52
+Crepioca doce|Fruta, aveia e whey;Patinho + mandioca F5;Iogurte proteico|Mingau fase 5|Mexidão|Chá;2059,166,221,63
+Tapioca com patê e frutas|Fruta, aveia e whey;Tilápia + batata doce F5;Cappuccino proteico|Disco de tapioca|Tilápia e batata 50g|Pipoca;1927,197,204,38
+Mamão, pão e ovos|Fruta, aveia e whey;Frango + arroz F5;Iogurte proteico|Mingau fase 5|Frango e batata 50g|Chá;1978,187,208,49
+Crepioca doce|Fruta, aveia e whey;Patinho + mandioca F5;Cappuccino proteico|Disco de tapioca|Mexidão|Pipoca;2086,175,202,66
+Tapioca com patê e frutas|Fruta, aveia e whey;Frango + batata doce F5;Iogurte proteico|Mingau fase 5|Tilápia e batata 50g|Chá;1944,194,224,36
+Mamão, pão e ovos|Fruta, aveia e whey;Tilápia + arroz F5;Cappuccino proteico|Disco de tapioca|Frango e batata 50g|Pipoca;1961,191,188,51
+Crepioca doce|Fruta, aveia e whey;Frango + mandioca F5;Cappuccino proteico|Mingau fase 5|Mexidão|Pipoca;2126,172,235,61
+Tapioca com patê e frutas|Fruta, aveia e whey;Patinho + batata doce F5;Iogurte proteico|Disco de tapioca|Tilápia e batata 50g|Chá;1904,197,190,41
+Mamão, pão e ovos|Fruta, aveia e whey;Tilápia + arroz F5;Cappuccino proteico|Mingau fase 5|Frango e batata 50g|Pipoca;2066,193,222,51
+Crepioca doce|Fruta, aveia e whey;Frango + mandioca F5;Iogurte proteico|Disco de tapioca|Mexidão|Chá;1889,159,188,58
+Tapioca com patê e frutas|Fruta, aveia e whey;Patinho + batata doce F5;Cappuccino proteico|Mingau fase 5|Tilápia e batata 50g|Pipoca;2141,210,238,45
+Mamão, pão e ovos|Fruta, aveia e whey;Frango + arroz F5;Iogurte proteico|Disco de tapioca|Frango e batata 50g|Chá;1873,186,174,49
+Crepioca doce|Fruta, aveia e whey;Tilápia + mandioca F5;Cappuccino proteico|Mingau fase 5|Mexidão|Pipoca;2082,166,235,60
+Tapiovo|Chá;Frango + arroz F6;Iogurte, whey e fruta|Frango e legumes|Chocolate;1458,137,119,48
+Pão com ovo|Chá e castanhas;Patinho + mandioca + feijão;Enroladinho de banana|Abobrinha recheada|Chá;1567,139,110,65
+Cuscuz com frango|Chá;Tilápia + batata doce F6;Iogurte proteico e fruta|Tilápia e legumes|Chocolate;1185,125,93,36
+Tapiovo|Chá;Frango + arroz F6;Iogurte, whey e fruta|Frango e legumes|Chá;1338,135,109,39
+Pão com ovo|Chá e castanhas;Patinho + mandioca + feijão;Enroladinho de banana|Abobrinha recheada|Chocolate;1687,141,119,73
+Cuscuz com frango|Chá;Frango + batata doce F6;Iogurte proteico e fruta|Tilápia e legumes|Chá;1109,130,84,28
+Tapiovo|Chá;Tilápia + arroz F6;Iogurte, whey e fruta|Frango e legumes|Chocolate;1414,131,119,47
+Pão com ovo|Chá;Frango + mandioca F6;Enroladinho de banana|Abobrinha recheada|Chocolate;1404,128,106,52
+Cuscuz com frango|Chá e castanhas;Patinho + batata doce + feijão;Iogurte proteico e fruta|Tilápia e legumes|Chá;1392,142,97,50
+Tapiovo|Chá;Tilápia + arroz F6;Iogurte, whey e fruta|Frango e legumes|Chocolate;1414,131,119,47
+Pão com ovo|Chá;Frango + mandioca F6;Enroladinho de banana|Abobrinha recheada|Chá;1284,126,97,44
+Cuscuz com frango|Chá e castanhas;Patinho + batata doce + feijão;Iogurte proteico e fruta|Tilápia e legumes|Chocolate;1512,144,106,58
+Tapiovo|Chá;Frango + arroz F6;Iogurte, whey e fruta|Frango e legumes|Chá;1338,135,109,39
+Pão com ovo|Chá;Tilápia + mandioca F6;Enroladinho de banana|Abobrinha recheada|Chocolate;1359,122,106,51`.split("\n").map((l,i)=>{
+  const [a,b,c,m]=l.split(";");const [k,p,cc,g]=m.split(",").map(Number);const ph=phaseOf(i+1).n;
+  const ca=a.split("|"),t=c.split("|");const s={ritual:"Shot",cafe:ca[0],lmanha:ca[1],almoco:b};
+  if(ph===5){s.ltarde=t[0];s.ltarde2=t[1];s.jantar=t[2];s.ceia=t[3];}else{s.ltarde=t[0];s.jantar=t[1];s.ceia=t[2];}
+  return {d:i+1,s,k,p,c:cc,g};});
+
+/* Kcal por pessoa de cada prato do manual */
+const MK={"Shot":12,"Chá":0,"Chá e castanhas":180,"Chá e fruta":56,"Chocolate":120,"Patê com torradas":299,"Crepioca salgada":368,"Ovos, fruta e mandioca":435,"Ovos e maçã":201,"Omelete fase 1":339,"Pão de queijo airfryer":303,"Sopa de frango":293,"Panqueca de banana":297,"Frango e legumes":288,"Frango + mandioca F1":413,"Patinho + batata doce F1":439,"Tilápia + arroz F1":372,"Frango + arroz F1":416,"Tilápia + mandioca F1":369,
+"Ovos e salada de frutas":315,"Toast de ovos":233,"Pão de queijo fake":319,"Frango + arroz F2":352,"Patinho + mandioca F2":416,"Tilápia + batata doce F2":287,"Frango + batata doce F2":331,"Tilápia + arroz F2":308,"Sanduíche de atum":213,"Pudim proteico":300,"Iogurte proteico e fruta":176,"Tilápia e legumes":244,"Omelete turbo":233,"Tomate recheado":248,
+"Suco rosa":137,"Suco verde":108,"Frango + batata doce F3":374,"Tilápia + mandioca F3":369,"Frango + mandioca F3":413,"Tilápia + batata doce F3":330,"Três frutas e ovo":320,"Mandioca e ovos":270,"Panqueca simples":252,"Tilápia e batata 50g":287,"Frango e batata 50g":331,"Maçã cozida":56,
+"Cuscuz com ovos":287,"Pão, ovos e fruta":406,"Shake":337,"Frango + arroz F4":416,"Patinho + mandioca F4":478,"Tilápia + batata doce F4":330,"Frango + batata doce F4":374,"Tilápia + arroz F4":372,"Frango + mandioca F4":413,"Patinho + batata doce F4":439,"Tilápia + mandioca F4":369,"Patê fase 4":378,"Mingau proteico":333,"Abobrinha recheada":313,
+"Mamão, pão e ovos":406,"Crepioca doce":452,"Tapioca com patê e frutas":458,"Fruta, aveia e whey":267,"Frango + arroz F5":454,"Patinho + mandioca F5":516,"Tilápia + batata doce F5":368,"Frango + batata doce F5":412,"Tilápia + arroz F5":410,"Frango + mandioca F5":451,"Patinho + batata doce F5":477,"Tilápia + mandioca F5":407,"Cappuccino proteico":122,"Iogurte proteico":120,"Disco de tapioca":282,"Mingau fase 5":388,"Mexidão":304,"Pipoca":130,
+"Tapiovo":311,"Pão com ovo":304,"Cuscuz com frango":303,"Frango + arroz F6":416,"Patinho + mandioca + feijão":516,"Tilápia + batata doce F6":330,"Frango + batata doce F6":374,"Tilápia + arroz F6":372,"Frango + mandioca F6":413,"Patinho + batata doce + feijão":477,"Tilápia + mandioca F6":369,"Iogurte, whey e fruta":311,"Enroladinho de banana":241};
+/* Gramas por pessoa (manual) */
+const MI={"Shot":"limão 25 g|gengibre 2 g|açafrão 1 g|creatina 5 g","Chá":"chá 1 sachê","Chá e castanhas":"chá 1 sachê|castanhas 30 g","Chá e fruta":"chá 1 sachê|maçã 100 g","Chocolate":"chocolate 70% 20 g",
+"Patê com torradas":"frango 100 g|ricota cremosa 15 g|torrada de arroz 28 g|café 100 ml","Crepioca salgada":"ovo 2 un.|tapioca 40 g|chia 6 g|queijo 30 g|tomate 30 g|café 100 ml|azeite 2 g","Ovos, fruta e mandioca":"ovo 2 un.|banana 100 g|aveia 15 g|mandioca 100 g|café 100 ml|azeite 2 g","Ovos e maçã":"ovo 2 un.|maçã 100 g|café 100 ml","Omelete fase 1":"ovo 2 un.|farelo de aveia 15 g|frango 50 g|ricota cremosa 15 g|tomate 100 g|azeite 2 g","Pão de queijo airfryer":"ovo 1 un.|tapioca 40 g|chia 6 g|frango 50 g|ricota cremosa 15 g|café 100 ml","Sopa de frango":"frango 120 g|legumes 200 g|azeite 4 g","Panqueca de banana":"ovo 1 un.|banana 100 g|farelo de aveia 30 g|cacau 5 g|café 100 ml|azeite 2 g",
+"Ovos e salada de frutas":"ovo 2 un.|banana 50 g|maçã 50 g|mamão 50 g|aveia 15 g|café 100 ml|azeite 2 g","Toast de ovos":"ovo 2 un.|ricota cremosa 15 g|pão integral 25 g|café 100 ml","Pão de queijo fake":"ovo 1 un.|tapioca 40 g|chia 6 g|frango 60 g|ricota cremosa 15 g|café 100 ml","Sanduíche de atum":"atum 100 g|pão integral 25 g|ricota cremosa 15 g|tomate 30 g|folhas 20 g","Pudim proteico":"iogurte natural 170 g|whey 30 g|chia 12 g|mamão 100 g|café 100 ml","Iogurte proteico e fruta":"iogurte proteico 160 g|maçã 100 g","Omelete turbo":"ovo 1 un.|frango 50 g|tomate 50 g|linhaça 5 g|ricota cremosa 15 g|azeite 2 g","Tomate recheado":"tomate 200 g|frango 100 g|cebola 30 g|azeite 4 g",
+"Suco rosa":"beterraba 100 g|laranja 100 g|limão 25 g|gengibre 2 g|água de coco 200 ml","Suco verde":"maçã 100 g|couve 40 g|gengibre 2 g|água de coco 200 ml","Três frutas e ovo":"banana 100 g|maçã 100 g|mamão 100 g|chia 12 g|ovo 1 un.|café 100 ml","Mandioca e ovos":"mandioca 100 g|ovo 2 un.|café 100 ml","Panqueca simples":"ovo 2 un.|banana 100 g|café 100 ml|azeite 2 g","Maçã cozida":"maçã 100 g",
+"Cuscuz com ovos":"cuscuz cozido 40 g|ovo 2 un.|queijo 30 g|café 100 ml|azeite 2 g","Pão, ovos e fruta":"pão integral 25 g|ovo 2 un.|queijo 30 g|mamão 100 g|aveia 15 g|café 100 ml|azeite 2 g","Shake":"banana 100 g|whey 30 g|aveia 30 g|cacau 5 g","Patê fase 4":"frango 120 g|ricota cremosa 15 g|torrada de arroz 40 g|café 100 ml","Mingau proteico":"aveia 30 g|whey 30 g|banana 80 g|cacau 10 g|café 100 ml","Abobrinha recheada":"abobrinha 200 g|tomate 100 g|cebola 70 g|frango 120 g|azeite 4 g",
+"Mamão, pão e ovos":"mamão 100 g|aveia 15 g|ovo 2 un.|pão integral 25 g|queijo 30 g|café 100 ml|azeite 2 g","Crepioca doce":"ovo 2 un.|tapioca 40 g|chia 6 g|queijo 30 g|banana 100 g|café 100 ml|azeite 2 g","Tapioca com patê e frutas":"mamão 200 g|aveia 15 g|tapioca 40 g|chia 6 g|frango 100 g|ricota cremosa 15 g|café 100 ml","Fruta, aveia e whey":"banana 100 g|aveia 15 g|whey 30 g|chá 1 sachê","Cappuccino proteico":"café 100 ml|whey 30 g","Iogurte proteico":"iogurte proteico 160 g","Disco de tapioca":"tapioca 40 g|frango 100 g|ricota cremosa 15 g","Mingau fase 5":"aveia 40 g|banana 100 g|cacau 10 g|whey 30 g","Mexidão":"ovo 2 un.|arroz 50 g|queijo 30 g|azeite 2 g","Pipoca":"pipoca 30 g|azeite 2 g",
+"Tapiovo":"tapioca 30 g|ovo 2 un.|queijo 30 g|azeite 2 g|café 100 ml","Pão com ovo":"pão integral 25 g|ovo 2 un.|queijo 30 g|azeite 2 g|café 100 ml","Cuscuz com frango":"cuscuz cozido 50 g|frango 100 g|queijo 30 g|café 100 ml","Iogurte, whey e fruta":"iogurte natural 170 g|whey 30 g|maçã 100 g|aveia 15 g","Enroladinho de banana":"banana 100 g|frango 60 g|queijo 20 g"};
+function manualIng(name){
+  if(MI[name]) return MI[name].split("|");
+  let m=name.match(/^(Frango|Patinho|Tilápia) \+ (arroz|mandioca|batata doce)( \+ feijão)?(?: F(\d))?$/);
+  if(m){const f=m[4]?+m[4]:6;const carb=f===2?50:100;const out=[m[1].toLowerCase()+" 120 g (pronto)","legumes 150 g","folhas 50 g","azeite 4 g",m[2]+" "+carb+" g (pronto)"];if(m[3]||f===5)out.push("feijão 50 g (pronto)");return out;}
+  m=name.match(/^(Frango|Tilápia) e (legumes|batata 50g)$/);
+  if(m){const out=[m[1].toLowerCase()+" 120 g (pronto)","legumes 150 g","folhas 50 g","azeite 4 g"];if(m[2]!=="legumes")out.push("batata doce 50 g (pronta)");return out;}
+  return [];
+}
+
+/* Compras do manual — consumo e compra estimada da DUPLA por semana: item:consumo:compra */
+const UNIT={"café (bebida pronta)":"ml","chá":"sachê","ovo":"un.","água de coco":"ml"};
+const W=[
+"arroz:400:150,aveia:60:60,azeite:124:124,açafrão:14:14,banana:800:960,batata doce:400:480,cacau:20:20,café (bebida pronta):2800:2800,castanhas:120:120,chia:48:48,chocolate:160:160,chá:20:20,creatina:70:70,farelo de aveia:210:210,folhas:900:1080,frango:2780:3700,gengibre:28:28,legumes:3500:4200,limão:350:420,mandioca:1000:1200,maçã:600:600,ovo:48:48,patinho:480:640,queijo:120:120,ricota cremosa:240:240,tapioca:320:320,tilápia:480:640,tomate:720:720,torrada de arroz:168:168",
+"arroz:300:120,atum:600:600,aveia:90:90,azeite:116:116,açafrão:14:14,banana:300:360,batata doce:200:240,café (bebida pronta):1800:1800,castanhas:120:120,cebola:120:120,chia:72:72,chocolate:160:160,chá:20:20,creatina:70:70,folhas:1120:1350,frango:1560:2080,gengibre:28:28,iogurte natural:680:680,iogurte proteico:640:640,legumes:3000:3600,limão:350:420,linhaça:20:20,mamão:700:840,mandioca:200:240,maçã:700:700,ovo:28:28,patinho:480:640,pão integral:250:250,ricota cremosa:270:270,tapioca:160:160,tilápia:1200:1600,tomate:1180:1180,whey:120:120",
+"azeite:120:120,açafrão:14:14,banana:1000:1200,batata doce:1200:1440,beterraba:800:960,café (bebida pronta):1400:1400,chia:72:72,chá:20:20,couve:240:290,creatina:70:70,folhas:1100:1320,frango:2400:3200,gengibre:56:56,laranja:800:960,legumes:4500:5400,limão:550:660,mamão:600:720,mandioca:1000:1200,maçã:3400:3400,ovo:22:22,tilápia:960:1280,água de coco:2800:2800",
+"abobrinha:800:960,arroz:600:230,aveia:360:360,azeite:132:132,açafrão:14:14,banana:880:1060,batata doce:400:480,cacau:80:80,café (bebida pronta):2400:2400,castanhas:120:120,cebola:280:280,chocolate:160:160,chá:20:20,creatina:70:70,cuscuz:240:90,folhas:1200:1440,frango:2880:3840,gengibre:28:28,legumes:3600:4320,limão:350:420,mamão:400:480,mandioca:400:480,ovo:20:20,patinho:480:640,pão integral:100:100,queijo:300:300,ricota cremosa:120:120,tilápia:960:1280,tomate:400:400,torrada de arroz:320:320,whey:300:300",
+"abobrinha:1200:1440,arroz:400:150,aveia:450:450,azeite:132:132,açafrão:14:14,banana:1040:1250,batata doce:400:480,cacau:100:100,café (bebida pronta):2400:2400,castanhas:120:120,cebola:420:420,chocolate:160:160,chá:20:20,creatina:70:70,cuscuz:160:60,folhas:1100:1320,frango:2640:3520,gengibre:28:28,legumes:3300:3960,limão:350:420,mamão:600:720,mandioca:600:720,ovo:20:20,patinho:480:640,pão integral:150:150,queijo:300:300,ricota cremosa:90:90,tilápia:960:1280,tomate:600:600,torrada de arroz:240:240,whey:360:360",
+"arroz:800:300,aveia:600:600,azeite:140:140,açafrão:14:14,banana:2400:2880,batata doce:900:1080,cacau:60:60,café (bebida pronta):2200:2200,chia:48:48,chá:20:20,creatina:70:70,feijão:700:260,folhas:1200:1440,frango:2640:3520,gengibre:28:28,iogurte proteico:960:960,legumes:3600:4320,limão:350:420,mamão:1400:1680,mandioca:400:480,ovo:28:28,patinho:480:640,pipoca:240:240,pão integral:150:150,queijo:420:420,ricota cremosa:180:180,tapioca:640:640,tilápia:960:1280,whey:840:840",
+"arroz:700:260,aveia:650:650,azeite:136:136,açafrão:14:14,banana:2800:3360,batata doce:800:960,cacau:80:80,café (bebida pronta):2200:2200,chia:60:60,chá:20:20,creatina:70:70,feijão:700:260,folhas:1100:1320,frango:2200:2930,gengibre:28:28,iogurte proteico:960:960,legumes:3300:3960,limão:350:420,mamão:1200:1440,mandioca:600:720,ovo:32:32,patinho:480:640,pipoca:240:240,pão integral:100:100,queijo:480:480,ricota cremosa:150:150,tapioca:640:640,tilápia:960:1280,whey:900:900",
+"abobrinha:800:960,arroz:600:230,aveia:90:90,azeite:132:132,açafrão:14:14,banana:400:480,batata doce:400:480,café (bebida pronta):1400:1400,castanhas:120:120,cebola:280:280,chocolate:160:160,chá:20:20,creatina:70:70,cuscuz:200:80,feijão:200:80,folhas:1200:1440,frango:2560:3410,gengibre:28:28,iogurte natural:1020:1020,iogurte proteico:640:640,legumes:3600:4320,limão:350:420,mandioca:400:480,maçã:1000:1000,ovo:20:20,patinho:480:640,pão integral:100:100,queijo:500:500,tapioca:180:180,tilápia:960:1280,tomate:400:400,whey:180:180",
+"abobrinha:1200:1440,arroz:400:150,aveia:60:60,azeite:132:132,açafrão:14:14,banana:600:720,batata doce:400:480,café (bebida pronta):1400:1400,castanhas:120:120,cebola:420:420,chocolate:160:160,chá:20:20,creatina:70:70,cuscuz:200:80,feijão:200:80,folhas:1100:1320,frango:2680:3570,gengibre:28:28,iogurte natural:680:680,iogurte proteico:640:640,legumes:3300:3960,limão:350:420,mandioca:600:720,maçã:800:800,ovo:20:20,patinho:480:640,pão integral:150:150,queijo:540:540,tapioca:120:120,tilápia:960:1280,tomate:600:600,whey:120:120"
+].map(s=>s.split(",").map(x=>{const [n,c,b]=x.split(":");return {n,c:+c,b:+b,u:UNIT[n]||"g"};}));
+const PREP=[
+["frango 1120 g, legumes 1600 g, folhas 400 g, mandioca 400 g, ovo 20 un., patinho 240 g, batata doce 200 g, tilápia 240 g, arroz 200 g","frango 1660 g, legumes 1900 g, folhas 500 g, mandioca 600 g, ovo 28 un., patinho 240 g, batata doce 200 g, arroz 200 g, tilápia 240 g"],
+["ovo 12 un., frango 660 g, legumes 1200 g, folhas 440 g, arroz 100 g, tilápia 480 g, patinho 240 g, mandioca 100 g, batata doce 100 g","ovo 16 un., frango 900 g, legumes 1800 g, folhas 680 g, arroz 200 g, tilápia 720 g, patinho 240 g, mandioca 100 g, batata doce 100 g"],
+["frango 960 g, legumes 1900 g, folhas 500 g, batata doce 600 g, ovo 10 un., tilápia 480 g, mandioca 400 g","frango 1440 g, legumes 2600 g, folhas 600 g, mandioca 600 g, ovo 12 un., tilápia 480 g, batata doce 600 g"],
+["ovo 8 un., frango 1200 g, legumes 1500 g, folhas 500 g, arroz 200 g, patinho 240 g, mandioca 200 g, tilápia 480 g, batata doce 200 g","ovo 12 un., frango 1680 g, legumes 2100 g, folhas 700 g, arroz 400 g, patinho 240 g, mandioca 200 g, batata doce 200 g, tilápia 480 g"],
+["ovo 8 un., frango 960 g, legumes 1500 g, folhas 500 g, mandioca 200 g, patinho 240 g, batata doce 200 g, tilápia 480 g, arroz 200 g","ovo 12 un., frango 1680 g, legumes 1800 g, folhas 600 g, mandioca 400 g, patinho 240 g, batata doce 200 g, tilápia 480 g, arroz 200 g"],
+["ovo 12 un., frango 1080 g, legumes 1500 g, folhas 500 g, arroz 300 g, feijão 300 g, batata doce 400 g, patinho 240 g, mandioca 200 g, tilápia 480 g","ovo 16 un., frango 1560 g, legumes 2100 g, folhas 700 g, arroz 500 g, feijão 400 g, batata doce 500 g, patinho 240 g, mandioca 200 g, tilápia 480 g"],
+["ovo 12 un., frango 880 g, legumes 1500 g, folhas 500 g, mandioca 200 g, feijão 300 g, arroz 300 g, patinho 240 g, batata doce 400 g, tilápia 480 g","ovo 20 un., frango 1320 g, legumes 1800 g, folhas 600 g, mandioca 400 g, feijão 400 g, arroz 400 g, patinho 240 g, batata doce 400 g, tilápia 480 g"],
+["ovo 8 un., frango 1040 g, legumes 1500 g, folhas 500 g, arroz 200 g, patinho 240 g, mandioca 200 g, feijão 100 g, tilápia 480 g, batata doce 200 g","ovo 12 un., frango 1520 g, legumes 2100 g, folhas 700 g, arroz 400 g, patinho 240 g, mandioca 200 g, feijão 100 g, batata doce 200 g, tilápia 480 g"],
+["ovo 8 un., frango 1040 g, legumes 1500 g, folhas 500 g, mandioca 200 g, patinho 240 g, batata doce 200 g, feijão 100 g, tilápia 480 g, arroz 200 g","ovo 12 un., frango 1640 g, legumes 1800 g, folhas 600 g, mandioca 400 g, patinho 240 g, batata doce 200 g, feijão 100 g, tilápia 480 g, arroz 200 g"]];
+const CATS=[["Proteínas",["frango","patinho","tilápia","atum","ovo"]],["Hortifrúti",["banana","batata doce","folhas","legumes","limão","mandioca","maçã","tomate","gengibre","abobrinha","beterraba","cebola","couve","laranja","mamão"]],["Grãos e carboidratos",["arroz","aveia","farelo de aveia","tapioca","torrada de arroz","cuscuz","feijão","pão integral","pipoca"]],["Laticínios",["queijo","ricota cremosa","iogurte natural","iogurte proteico"]],["Suplementos",["creatina","whey"]],["Despensa e bebidas",["azeite","açafrão","cacau","café (bebida pronta)","castanhas","chia","chocolate","chá","linhaça","água de coco"]]];
+
+/* =====================================================================
+   ARMAZENAMENTO — db compartilhado (com cópia local se indisponível)
+   ===================================================================== */
+const S={dias:{},progresso:{concluidos:{}},perfil:{},compras:{}};
+let DB=null, ASSETS=null, MODE="carregando", queue={}, loadTimer=null;
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+function setStatus(cls,txt){const el=document.getElementById("status");el.className="status "+cls;el.querySelector("span").textContent=txt;}
+async function initStore(){
+  const cl=window.claude;
+  if(cl&&cl.use){try{DB=await cl.use("db");}catch(e){DB=null;} try{ASSETS=await cl.use("assets");}catch(e){ASSETS=null;}}
+  if(!DB){MODE="local";const saved=LS.get("pd-local",null);if(saved)Object.assign(S,saved);
+    try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+    setStatus("ok","Salvo neste aparelho");render();return;}
+  MODE="db";setStatus("","Carregando…");
+  loadTimer=setTimeout(()=>setStatus("local","Sem conexão com os dados ainda"),10000);
+  const sub=(col,fn)=>DB.collection(col).onSnapshot(snap=>{
+    if(!snap.metadata.fromCache){clearTimeout(loadTimer);setStatus("ok","Sincronizado");}
+    const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});fn(o);render();
+  },err=>{clearTimeout(loadTimer);setStatus("local","Erro ao sincronizar ("+err.code+")");});
+  sub("dias",o=>{S.dias=o;});
+  sub("progresso",o=>{S.progresso=o.geral||{concluidos:{}};if(!S.progresso.concluidos)S.progresso.concluidos={};});
+  sub("perfil",o=>{S.perfil=o;});
+  sub("compras",o=>{S.compras=o.lista||{};});
+}
+function save(col,id,body){
+  if(MODE!=="db"){ if(col==="progresso")S.progresso=body; else if(col==="compras")S.compras=body; else {S[col][id]=body;} LS.set("pd-local",S); return; }
+  if(col==="progresso")S.progresso=body; else if(col==="compras")S.compras=body; else S[col][id]=body;
+  const path=col+"/"+id;
+  queue[path]=(queue[path]||Promise.resolve()).then(()=>DB.doc(path).set(JSON.parse(JSON.stringify(body)))).catch(e=>{
+    if(e&&e.code==="invalid_argument")toast("Você não tem permissão para salvar aqui. Peça acesso de Contribuidor.");else toast("Não consegui salvar agora. Tente de novo.");
+  });
+}
+/* Fotos no modo local: IndexedDB (cabe muito mais que o localStorage) */
+const IDB={db:null,open(){if(this.db)return Promise.resolve(this.db);return new Promise((res,rej)=>{const r=indexedDB.open("pd-fotos",1);r.onupgradeneeded=()=>r.result.createObjectStore("f");r.onsuccess=()=>{this.db=r.result;res(this.db);};r.onerror=()=>rej(r.error);});},
+  async put(k,blob){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction("f","readwrite");t.objectStore("f").put(blob,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);});},
+  async get(k){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction("f","readonly");const q=t.objectStore("f").get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error);});}};
+const PHOTO_URL={},PHOTO_LOADING={};
+function photoSrc(ref){if(!ref)return null;ref=String(ref);
+  if(ref.startsWith("data:"))return ref;
+  if(ref.startsWith("idb:")){const k=ref.slice(4);if(PHOTO_URL[k])return PHOTO_URL[k];
+    if(!PHOTO_LOADING[k]){PHOTO_LOADING[k]=1;IDB.get(k).then(b=>{if(b){PHOTO_URL[k]=URL.createObjectURL(b);render();}}).catch(()=>{});}return null;}
+  return "/_blob/"+ref;}
+const blobToDataURL=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b);});
+async function exportBackup(){
+  const fotos={};for(const p of Object.values(S.perfil||{}))for(const ref of Object.values((p&&p.fotos)||{})){const s=String(ref);if(s.startsWith("idb:")){const b=await IDB.get(s.slice(4)).catch(()=>null);if(b)fotos[s.slice(4)]=await blobToDataURL(b);}}
+  const data=JSON.stringify({app:"protocolo-dupla",versao:1,salvoEm:new Date().toISOString(),estado:S,fotos});
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download="protocolo-dupla-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+  toast("Backup baixado.");}
+async function importBackup(file){
+  try{const j=JSON.parse(await file.text());if(j.app!=="protocolo-dupla"||!j.estado)throw 0;
+    for(const [k,du] of Object.entries(j.fotos||{})){const b=await (await fetch(du)).blob();await IDB.put(k,b);delete PHOTO_URL[k];delete PHOTO_LOADING[k];}
+    const e=j.estado;S.dias=e.dias||{};S.progresso=e.progresso||{concluidos:{}};S.perfil=e.perfil||{};S.compras=e.compras||{};
+    if(MODE==="db"){toast("Backup lido, mas aqui os dados vêm do Claude. Importe no site.");return;}
+    LS.set("pd-local",S);render();toast("Backup restaurado.");
+  }catch(err){toast("Esse arquivo não é um backup do Protocolo em Dupla.");}}
+const debounces={};
+function saveLater(col,id,body,ms){S[col][id]=body;render();clearTimeout(debounces[col+id]);debounces[col+id]=setTimeout(()=>save(col,id,body),ms||700);}
+
+/* =====================================================================
+   ESTADO DERIVADO
+   ===================================================================== */
+let ME=LS.get("pd-eu",null), VIEW_DAY=null, DUPLA=true, OPEN={};
+const done=()=>S.progresso.concluidos||{};
+const currentDay=()=>{for(let d=1;d<=63;d++) if(!done()[d]) return d; return 63;};
+const dayDoc=(d,p)=>S.dias["d"+d+"-"+p]||{m:{},w:0};
+function slotsFor(f){
+  const base=SLOTS[f],out={};
+  SLOT_ORDER(f).forEach(s=>{
+    const opts=(base[s]||[]).map((o,i)=>Object.assign({id:s+i,src:"plano"},o));
+    const extra=(EB_AS_OPT[f]&&EB_AS_OPT[f][s])||[];
+    extra.forEach((n,i)=>{const r=(EB[f]||[]).find(x=>x.n===n);if(!r)return;
+      const sugName=(EB_SUG_P[f]&&n in EB_SUG_P[f])?EB_SUG_P[f][n]:EB_SUG[n];
+      opts.push({id:s+"e"+i,t:r.n,it:r.ing,src:"ebook",rec:r.n,sug:sugName?[sugName]:[]});});
+    out[s]=opts;});
+  return out;
+}
+function personDayStats(d,p){const f=phaseOf(d).n,doc=dayDoc(d,p),req=REQUIRED(f);const n=req.filter(s=>doc.m&&doc.m[s]).length;return {n,total:req.length,full:n===req.length,w:doc.w||0,wOk:(doc.w||0)>=goalOf(p)};}
+const goalOf=p=>(S.perfil[p]&&S.perfil[p].aguaMeta)||WATER_GOAL;
+function personStats(p){
+  let perfect=0,wDays=0,wTotal=0,meals=0,streak=0,best=0,run=0;
+  for(let d=1;d<=63;d++){const st=personDayStats(d,p);wTotal+=st.w;meals+=st.n;
+    if(done()[d]){ if(st.full){perfect++;run++;best=Math.max(best,run);}else run=0; if(st.wOk)wDays++; }}
+  for(let d=currentDay()-1;d>=1;d--){if(done()[d]&&personDayStats(d,p).full)streak++;else break;}
+  return {perfect,wDays,wTotal,meals,streak,best};
+}
+
+/* =====================================================================
+   UTILITÁRIOS DE TELA
+   ===================================================================== */
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtN=n=>Math.round(n).toLocaleString("pt-BR");
+function fmtQ(v,u){if(u==="un.")return Math.ceil(v-1e-9)+" un.";if(u==="sachê"){const k=Math.ceil(v-1e-9);return k+(k===1?" sachê":" sachês");}
+  if(u==="ml")return v>=1000?(v/1000).toLocaleString("pt-BR",{maximumFractionDigits:1})+" L":fmtN(Math.ceil(v/10)*10)+" ml";
+  return v>=1000?(v/1000).toLocaleString("pt-BR",{maximumFractionDigits:2})+" kg":fmtN(Math.max(1,Math.ceil(v/5)*5))+" g";}
+function scaleIng(line,mult){const m=line.match(/^(.*?)(\d+)\s(g|ml|un\.|sachê)(.*)$/);if(!m||mult===1)return line;return m[1]+(+m[2]*mult)+" "+m[3]+m[4];}
+const ICON={check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+ chev:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>',
+ trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>',
+ drop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.7s7 7.3 7 12.3a7 7 0 0 1-14 0c0-5 7-12.3 7-12.3z"/></svg>',
+ flame:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-5 5-5 8 0 4 3 7 7 7z"/></svg>',
+ camera:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>'};
+let toastT;function toast(t){let el=document.querySelector(".toast");if(!el){el=document.createElement("div");el.className="toast";el.setAttribute("role","status");document.body.appendChild(el);}el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true;},3500);}
+
+/* =====================================================================
+   TELAS
+   ===================================================================== */
+let ROUTE="hoje", SHOP={per:"mes",wk:null,fase:null,mes:null,fw:null};
+function go(r){location.hash=r;}
+function readHash(){const h=(location.hash||"#hoje").slice(1);const m=h.match(/^dia-(\d+)$/);
+  if(m){ROUTE="hoje";VIEW_DAY=Math.min(63,Math.max(1,+m[1]));} else {ROUTE=["hoje","dias","compras","receitas","progresso"].includes(h)?h:"hoje";if(ROUTE==="hoje")VIEW_DAY=null;}
+  render();window.scrollTo({top:0});}
+
+function render(){
+  document.getElementById("me-g").setAttribute("aria-pressed",ME==="gabriel");
+  document.getElementById("me-l").setAttribute("aria-pressed",ME==="leticia");
+  document.querySelectorAll("nav.bottom button").forEach(b=>{if(b.dataset.go===ROUTE)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
+  const cb=document.getElementById("cartbtn");if(ROUTE==="compras")cb.setAttribute("aria-current","page");else cb.removeAttribute("aria-current");
+  const v=document.getElementById("view");
+  if(!ME){v.innerHTML=`<div class="card stack"><h2>Quem está usando este aparelho?</h2><p class="muted">O app marca as refeições e a água de quem estiver selecionado. Dá para trocar a qualquer momento no topo.</p><div class="row"><button class="btn primary" data-me="gabriel">Sou o Gabriel</button><button class="btn primary" data-me="leticia">Sou a Letícia</button></div></div>`;bind();return;}
+  ({hoje:vHoje,dias:vDias,compras:vCompras,receitas:vReceitas,progresso:vProgresso})[ROUTE](v);
+  bind();
+}
+
+function vHoje(v){
+  const cur=currentDay(),d=VIEW_DAY||cur,ph=phaseOf(d),f=ph.n,dd=D[d-1],slots=slotsFor(f),mdoc=dayDoc(d,ME);
+  const totalDone=Object.keys(done()).length;
+  let h="";
+  if(d!==cur) h+=`<div class="note row" style="justify-content:space-between"><span>Você está vendo o <b>dia ${d}</b>. ${done()[d]?"Dia já concluído.":"Dia ainda não chegou."}</span><button class="btn ghost" data-href="hoje">Voltar para hoje (dia ${cur})</button></div>`;
+  h+=`<section class="card hero stack" style="--c:${ph.c}">
+    <div class="row" style="justify-content:space-between"><span class="tag" style="--c:${ph.c}">Fase ${f} · ${esc(ph.nome)}</span><span class="small muted num">Semana ${weekOf(d)} · dia ${d-ph.dias[0]+1} de ${ph.dias[1]-ph.dias[0]+1} da fase</span></div>
+    <div class="dayline"><span class="big num">Dia ${d}</span><span class="muted">de 63</span></div>
+    <div><div class="bar" style="--c:${ph.c}"><i style="width:${totalDone/63*100}%"></i></div><div class="tiny muted num" style="margin-top:4px">${totalDone} de 63 dias concluídos</div></div>
+    <div class="people">${PEOPLE.map(p=>{const st=personDayStats(d,p.id);return `<div class="pcard ${p.id===ME?"me":""}"><b>${p.nome}</b><div class="small muted num">${st.n}/${st.total} refeições · ${(st.w/1000).toLocaleString("pt-BR",{maximumFractionDigits:2})} L</div><div class="bar" style="margin-top:6px"><i style="width:${st.n/st.total*100}%"></i></div></div>`;}).join("")}</div>
+    ${ph.jejum?`<details class="orient"><summary>Jejum nesta fase</summary><p>${esc(ph.jejum)} O manual do casal não programa jejum sem liberação da nutricionista.</p></details>`:""}
+  </section>`;
+  const w=mdoc.w||0,goal=goalOf(ME),pct=Math.min(100,w/goal*100);
+  h+=`<section class="card water"><div class="ring" style="--p:${pct}"><div><span><b class="num">${(w/1000).toLocaleString("pt-BR",{maximumFractionDigits:2})}</b><br><span class="tiny muted">de ${(goal/1000).toLocaleString("pt-BR")} L</span></span></div></div>
+    <div class="stack" style="gap:8px"><h3>Água de ${PEOPLE.find(p=>p.id===ME).nome}</h3><div class="tiny muted">Ao acordar: ${ph.agua}. Meta do dia: ${(goal/1000).toLocaleString("pt-BR")} L.</div>
+    <div class="wbtns"><button data-water="250">+250 ml</button><button data-water="500">+500 ml</button><button data-water="750">+750 ml</button><button class="minus" data-water="-250" aria-label="Tirar 250 ml">−250</button></div></div></section>`;
+  h+=`<div class="row" style="justify-content:space-between"><h2>Refeições do dia</h2><div class="seg" role="group" aria-label="Gramas"><button data-dupla="0" aria-pressed="${!DUPLA}">Pessoa</button><button data-dupla="1" aria-pressed="${DUPLA}">Dupla</button></div></div>
+  <p class="small muted" style="margin:-4px 0 0">Toque na opção que você fez para marcar. A estrela mostra a sugestão do cardápio do manual para hoje, com as gramas calculadas.</p>`;
+  SLOT_ORDER(f).forEach(s=>{
+    const sel=mdoc.m&&mdoc.m[s];const sugName=dd.s[s];const key=d+s;const collapsed=OPEN[key]===undefined?!!sel:!OPEN[key];
+    h+=`<section class="card slot ${sel?"done":""} ${collapsed?"collapsed":""}"><header data-toggle="${key}" role="button" tabindex="0" aria-expanded="${!collapsed}">
+      <div class="t"><span class="chk">${ICON.check}</span><div style="min-width:0"><h3>${SLOT_NAME(s)}${s==="ceia"?' <span class="tiny muted">(opcional)</span>':""}</h3><div class="tiny muted">${sel?"Feito: "+esc(optTitle(slots[s],sel)):"Sugestão: "+esc(sugName)+" · "+(MK[sugName]||0)+" kcal"}</div></div></div>
+      <div class="row" style="gap:8px;flex-wrap:nowrap"><div class="who">${PEOPLE.map(p=>{const dm=dayDoc(d,p.id).m||{};return `<span class="av ${dm[s]?"on":""}" title="${p.nome}">${p.ini}</span>`;}).join("")}</div>${ICON.chev}</div></header>
+      <div class="body">${slots[s].map(o=>optHtml(o,s,sel,sugName,d)).join("")}
+      ${ORIENT[s]?`<details class="orient"><summary>Orientações do plano</summary><p>${esc(ORIENT[s])}</p></details>`:""}</div></section>`;
+  });
+  h+=`<section class="card stack"><h3>Cardápio sugerido do dia (manual)</h3><div class="small num">${fmtN(dd.k*(DUPLA?2:1))} kcal · P ${dd.p*(DUPLA?2:1)} g · C ${dd.c*(DUPLA?2:1)} g · G ${dd.g*(DUPLA?2:1)} g <span class="muted">(${DUPLA?"dupla":"por pessoa"})</span></div>
+   <div class="tiny muted">Os PDFs não prescrevem meta de calorias. Esses números descrevem só a combinação sugerida, não uma necessidade individual. Validem com a nutricionista.</div></section>`;
+  const allMine=personDayStats(d,ME), other=PEOPLE.find(p=>p.id!==ME), otherSt=personDayStats(d,other.id);
+  if(!done()[d]){
+    h+=`<section class="card stack" id="concluir"><h3>Concluir o dia ${d}</h3><p class="small muted">Ao concluir, o app avança os dois para o dia ${Math.min(63,d+1)}.${(!allMine.full||!otherSt.full)?" Ainda faltam refeições: você "+allMine.n+"/"+allMine.total+", "+other.nome+" "+otherSt.n+"/"+otherSt.total+".":" Vocês dois fizeram todas as refeições."}</p>
+     <div class="row"><button class="btn primary" data-finish="${d}" ${d!==cur?"disabled":""}>Concluir dia ${d}</button>${d!==cur?'<span class="tiny muted">Conclua os dias em ordem.</span>':""}</div></section>`;
+  } else {
+    const last=Math.max(...Object.keys(done()).map(Number));
+    h+=`<section class="card row" style="justify-content:space-between"><span class="small"><b>Dia ${d} concluído</b>${done()[d]&&done()[d]!==true?" em "+esc(new Date(done()[d]).toLocaleDateString("pt-BR")):""}.</span>${d===last?`<button class="btn ghost" data-undo="${d}">Reabrir este dia</button>`:""}</section>`;
+  }
+  v.innerHTML=h;
+}
+const SLOT_NAME=s=>SLOTN[s];
+function optTitle(opts,id){const o=opts.find(x=>x.id===id);return o?o.t:"opção marcada";}
+function optHtml(o,s,sel,sugName,d){
+  const isSug=o.sug&&o.sug.includes(sugName);const mult=DUPLA?2:1;
+  const recipe=o.rec?findRec(phaseOf(d).n,o.rec):null;
+  return `<button class="opt ${sel===o.id?"sel":""}" data-pick="${s}|${o.id}|${d}" aria-pressed="${sel===o.id}">
+   <div class="oh"><b>${esc(o.t)}</b><span class="badges">${isSug?`<span class="tag b-sug">★ Sugestão · ${(MK[sugName]||0)*mult} kcal</span>`:""}${o.src==="ebook"?'<span class="tag b-eb">E-book</span>':""}</span></div>
+   <ul>${o.it.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+   ${o.nota?`<div class="tiny muted">${esc(o.nota)}</div>`:""}
+   ${isSug?`<div class="grams"><b class="tiny">Gramas do cardápio (${esc(sugName)}, ${DUPLA?"dupla":"por pessoa"}):</b><br>${manualIng(sugName).map(x=>`<span>${esc(scaleIng(x,mult))}</span>`).join(" · ")}</div>`:""}
+   ${recipe&&o.src!=="ebook"?`<div class="tiny"><b>Modo de preparo (e-book):</b> ${esc(recipe.prep)}</div>`:""}
+   ${recipe&&o.src==="ebook"?`<div class="tiny"><b>Preparo:</b> ${esc(recipe.prep)}</div>`:""}
+  </button>`;
+}
+function findRec(f,n){return (EB[f]||[]).find(r=>r.n===n)||null;}
+
+function vDias(v){
+  const cur=currentDay();let h=`<div class="card stack"><h2>Os 63 dias</h2><p class="small muted">Toque num dia para ver todas as refeições e opções. Os pontinhos mostram quem fez todas as refeições obrigatórias (G e L).</p></div>`;
+  PH.forEach(ph=>{
+    h+=`<section class="card phase-block" style="--c:${ph.c}"><div class="row" style="justify-content:space-between"><h3>Fase ${ph.n} · ${esc(ph.nome)}</h3><span class="tiny muted">Dias ${ph.dias[0]}–${ph.dias[1]}</span></div><div class="dgrid">`;
+    for(let d=ph.dias[0];d<=ph.dias[1];d++){
+      h+=`<button class="dtile ${done()[d]?"done":""} ${d===cur?"cur":""}" style="--c:${ph.c}" data-href="dia-${d}" aria-label="Dia ${d}${done()[d]?", concluído":d===cur?", atual":""}"><b class="num">${d}</b><span class="dots">${PEOPLE.map(p=>`<i class="${personDayStats(d,p.id).full?"on":""}"></i>`).join("")}</span></button>`;}
+    h+=`</div></section>`;});
+  v.innerHTML=h;
+}
+
+function purchase(from,to){
+  const tot={};
+  for(let w=1;w<=9;w++){const a=(w-1)*7+1,b=w*7;const ov=Math.max(0,Math.min(b,to)-Math.max(a,from)+1);if(!ov)continue;
+    W[w-1].forEach(it=>{const k=it.n;tot[k]=tot[k]||{n:k,u:it.u,c:0,b:0};tot[k].c+=it.c*ov/7;tot[k].b+=it.b*ov/7;});}
+  return Object.values(tot);
+}
+/* Onde guardar cada item: estoque do mês (congelar ou despensa) x frescos da semana */
+const FREEZE=["frango","patinho","tilápia"];
+const PANTRY=["arroz","aveia","farelo de aveia","tapioca","torrada de arroz","cuscuz","feijão","pipoca","chia","linhaça","castanhas","cacau","chocolate","café (bebida pronta)","chá","açafrão","azeite","atum","creatina","whey"];
+const STOCK_GROUPS=[["Carnes para congelar",FREEZE,"Compre cru, porcione em sacos por preparo (o app mostra o preparo de cada semana) e congele a −18 °C. Descongele na geladeira."],
+ ["Grãos e secos",["arroz","aveia","farelo de aveia","tapioca","torrada de arroz","cuscuz","feijão","pipoca"],"Arroz, feijão e cuscuz já estão em peso seco (cru)."],
+ ["Despensa",["azeite","açafrão","cacau","chocolate","café (bebida pronta)","chá","castanhas","chia","linhaça","atum"],null],
+ ["Suplementos",["creatina","whey"],null]];
+const FRESH_GROUPS=[["Hortifrúti",["banana","batata doce","folhas","legumes","limão","mandioca","maçã","tomate","gengibre","abobrinha","beterraba","cebola","couve","laranja","mamão"]],["Ovos, laticínios e pão",["ovo","queijo","ricota cremosa","iogurte natural","iogurte proteico","pão integral"]],["Bebidas frescas",["água de coco"]]];
+function buyHint(r,mult){const v=r.b*mult;
+  if(r.n==="café (bebida pronta)")return "≈ "+fmtN(Math.ceil(v*0.07/10)*10)+" g de café em pó (7 g por 100 ml)";
+  if(r.n==="ovo")return "≈ "+Math.ceil(v/12)+" dúzias";
+  if(r.n==="chá")return "sachês para os dois";
+  return "";}
+function shopRow(r,mult,key,ck){const hint=buyHint(r,mult);return `<tr class="${ck[key]?"got":""}"><td style="width:34px"><input type="checkbox" aria-label="Comprado: ${esc(r.n)}" data-ck="${esc(key)}" ${ck[key]?"checked":""}></td><td>${esc(r.n==="café (bebida pronta)"?"café":r.n)}${hint?`<div class="tiny muted">${esc(hint)}</div>`:""}</td><td class="r num"><b>${fmtQ(r.b*mult,r.u)}</b></td></tr>`;}
+function groupTables(rows,groups,mult,keyBase,ck){let h="";groups.forEach(([c,items,note])=>{const rs=rows.filter(r=>items.includes(r.n)).sort((a,b)=>items.indexOf(a.n)-items.indexOf(b.n));if(!rs.length)return;
+  h+=`<div class="cat-h">${c}</div>${note?`<div class="tiny muted">${esc(note)}</div>`:""}<table class="tbl"><tbody>${rs.map(r=>shopRow(r,mult,keyBase+r.n,ck)).join("")}</tbody></table>`;});return h;}
+function rangeOf(){const cur=currentDay();
+  if(SHOP.per==="mes"){const m=SHOP.mes;return m===1?[1,30,"Mês 1 · dias 1 a 30"]:m===2?[31,60,"Mês 2 · dias 31 a 60"]:[61,63,"Final · dias 61 a 63"];}
+  if(SHOP.per==="prox30"){const t=Math.min(63,cur+29);return [cur,t,"Próximos 30 dias · dias "+cur+" a "+t];}
+  if(SHOP.per==="fase"){const ph=PH[SHOP.fase-1];return [ph.dias[0],ph.dias[1],"Fase "+ph.n+" · "+ph.nome+" · dias "+ph.dias[0]+" a "+ph.dias[1]];}
+  if(SHOP.per==="semana"){const a=(SHOP.wk-1)*7+1;return [a,a+6,"Semana "+SHOP.wk+" · dias "+a+" a "+(a+6)];}
+  if(SHOP.per==="dia")return [cur,cur,"Dia "+cur];
+  return [1,63,"Geral · 63 dias"];}
+function vCompras(v){
+  const cur=currentDay();if(SHOP.wk==null)SHOP.wk=weekOf(cur);if(SHOP.fase==null)SHOP.fase=phaseOf(cur).n;if(SHOP.mes==null)SHOP.mes=cur<=30?1:cur<=60?2:3;
+  const P=[["mes","Compra do mês"],["prox30","Próximos 30 dias"],["fase","Por fase"],["geral","Geral (63 dias)"],["semana","Por semana"],["dia","Só hoje"]];
+  const [from,to,label]=rangeOf();const mult=DUPLA?1:.5;const rows=purchase(from,to);const ck=S.compras||{};
+  const keyBase=SHOP.per+":"+from+"-"+to+":";
+  const splitMode=["mes","prox30","fase","geral"].includes(SHOP.per);
+  let h=`<section class="card stack"><div class="row" style="justify-content:space-between"><h2>Lista de compras</h2><div class="seg" role="group" aria-label="Quantidades"><button data-dupla="0" aria-pressed="${!DUPLA}">Pessoa</button><button data-dupla="1" aria-pressed="${DUPLA}">Dupla</button></div></div>
+   <div class="chips">${P.map(([k,l])=>`<button class="chip" data-per="${k}" aria-pressed="${SHOP.per===k}">${l}</button>`).join("")}</div>
+   ${SHOP.per==="mes"?`<div class="chips">${[[1,"Mês 1 · dias 1–30"],[2,"Mês 2 · dias 31–60"],[3,"Final · dias 61–63"]].map(([m,l])=>`<button class="chip" data-mes="${m}" aria-pressed="${SHOP.mes===m}">${l}</button>`).join("")}</div>`:""}
+   ${SHOP.per==="fase"?`<div class="chips">${PH.map(p=>`<button class="chip" style="--c:${p.c}" data-fase="${p.n}" aria-pressed="${SHOP.fase===p.n}">Fase ${p.n}</button>`).join("")}</div>`:""}
+   ${SHOP.per==="semana"?`<div class="chips">${[1,2,3,4,5,6,7,8,9].map(w=>{const ph=phaseOf((w-1)*7+1);return `<button class="chip" style="--c:${ph.c}" data-wk="${w}" aria-pressed="${SHOP.wk===w}">S${w}</button>`;}).join("")}</div>`:""}
+   <div class="small"><b>${esc(label)}</b> <span class="muted">· ${DUPLA?"para os dois":"para uma pessoa"}</span></div>
+   <div class="tiny muted">As quantidades seguem a "compra estimada" do manual: carnes cruas, arroz, feijão e cuscuz secos, frutas e hortaliças com margem de perda. Quando o período corta uma semana no meio, a conta é proporcional aos dias.</div></section>`;
+  if(splitMode){
+    const stock=rows.filter(r=>FREEZE.includes(r.n)||PANTRY.includes(r.n)),fresh=rows.filter(r=>!FREEZE.includes(r.n)&&!PANTRY.includes(r.n));
+    h+=`<section class="card"><div class="row" style="justify-content:space-between"><h3>Estoque: comprar de uma vez</h3><span class="tag">${stock.length} itens</span></div>
+      <p class="small muted" style="margin:4px 0 0">Itens que aguentam o período inteiro na despensa ou no freezer.</p>${groupTables(stock,STOCK_GROUPS,mult,keyBase,ck)}
+      <div class="row" style="margin-top:12px"><button class="btn ghost" data-clearck="${esc(keyBase)}">Desmarcar esta lista</button></div></section>`;
+    const weeks=[];for(let w=weekOf(from);w<=weekOf(to);w++)weeks.push(w);
+    if(SHOP.fw==null||!weeks.includes(SHOP.fw))SHOP.fw=weeks.includes(weekOf(cur))?weekOf(cur):weeks[0];
+    const fa=Math.max(from,(SHOP.fw-1)*7+1),fb=Math.min(to,SHOP.fw*7);
+    const fRows=purchase(fa,fb).filter(r=>!FREEZE.includes(r.n)&&!PANTRY.includes(r.n));const fKey="fresh:"+fa+"-"+fb+":";
+    h+=`<section class="card"><div class="row" style="justify-content:space-between"><h3>Frescos: comprar toda semana</h3><span class="tag" style="--c:var(--f3)">perecíveis</span></div>
+      <p class="small muted" style="margin:4px 0 0">Verduras, legumes, frutas, ovos, laticínios e pão. Compre perto do preparo de cada semana.</p>
+      <div class="chips" style="margin-top:10px">${weeks.map(w=>{const a=Math.max(from,(w-1)*7+1),b=Math.min(to,w*7);return `<button class="chip" style="--c:${phaseOf(a).c}" data-fw="${w}" aria-pressed="${SHOP.fw===w}">S${w} · ${a===b?"dia "+a:"dias "+a+"–"+b}</button>`;}).join("")}</div>
+      ${groupTables(fRows,FRESH_GROUPS,mult,fKey,ck)}
+      <details class="orient" style="margin-top:12px"><summary>Total de frescos do período inteiro</summary>${groupTables(fresh,FRESH_GROUPS,mult,keyBase,ck)}</details></section>`;
+  } else {
+    if(SHOP.per==="semana"){const pr=PREP[SHOP.wk-1];const a=(SHOP.wk-1)*7+1;
+      h+=`<section class="card stack"><h3>Preparo da semana ${SHOP.wk} (dupla)</h3><div class="small"><b>Preparo 1, antes dos dias ${a}–${a+2}:</b> ${esc(pr[0])}.</div><div class="small"><b>Preparo 2, antes dos dias ${a+3}–${a+6}:</b> ${esc(pr[1])}.</div><div class="tiny muted">Cozinhe carnes e carboidratos, porcione e congele o que não for consumido em até 3 dias. Cozinhe só os ovos que vão ser usados cozidos.</div></section>`;}
+    h+=`<section class="card">${groupTables(rows,STOCK_GROUPS.concat(FRESH_GROUPS),mult,keyBase,ck)}<div class="row" style="margin-top:12px"><button class="btn ghost" data-clearck="${esc(keyBase)}">Desmarcar esta lista</button></div></section>`;
+  }
+  v.innerHTML=h;
+}
+
+let REC_F=null,REC_Q="";
+function vReceitas(v){
+  if(REC_F==null)REC_F=phaseOf(currentDay()).n;
+  const q=REC_Q.trim().toLowerCase();const mult=DUPLA?2:1;
+  let h=`<section class="card stack"><div class="row" style="justify-content:space-between"><h2>Receitas</h2><div class="seg" role="group" aria-label="Gramas"><button data-dupla="0" aria-pressed="${!DUPLA}">Pessoa</button><button data-dupla="1" aria-pressed="${DUPLA}">Dupla</button></div></div>
+   <div class="chips">${PH.map(p=>`<button class="chip" style="--c:${p.c}" data-recf="${p.n}" aria-pressed="${REC_F===p.n}">Fase ${p.n}</button>`).join("")}</div>
+   <input class="search" id="recq" type="search" placeholder="Buscar receita ou ingrediente" value="${esc(REC_Q)}" aria-label="Buscar receita"></section>`;
+  const eb=(EB[REC_F]||[]).filter(r=>!q||(r.n+" "+r.ing.join(" ")).toLowerCase().includes(q));
+  const used=[...new Set(D.filter(x=>phaseOf(x.d).n===REC_F).flatMap(x=>Object.values(x.s)))].filter(n=>!q||(n+" "+manualIng(n).join(" ")).toLowerCase().includes(q)).sort((a,b)=>a.localeCompare(b));
+  h+=`<section class="card"><h3>E-book da fase ${REC_F}</h3>${REC_F===1?'<p class="small muted">A fase 1 não tem e-book. As receitas dela estão nas opções do plano (tela Hoje).</p>':""}${eb.map(r=>`<div class="rec"><div class="row" style="justify-content:space-between"><b>${esc(r.n)}</b><span class="tag">${SLOTN[r.cat]}</span></div><ul class="small" style="margin:0;padding-left:18px">${r.ing.map(i=>`<li>${esc(i)}</li>`).join("")}</ul><div class="small muted">${esc(r.prep)}</div></div>`).join("")}${!eb.length&&REC_F!==1?'<p class="small muted">Nada encontrado.</p>':""}</section>`;
+  h+=`<section class="card"><h3>Pratos do cardápio sugerido · ${DUPLA?"dupla":"por pessoa"}</h3>${used.map(n=>`<div class="rec"><div class="row" style="justify-content:space-between"><b>${esc(n)}</b><span class="small muted num">${(MK[n]||0)*mult} kcal</span></div><div class="small">${manualIng(n).map(x=>esc(scaleIng(x,mult))).join(" · ")}</div></div>`).join("")}</section>`;
+  v.innerHTML=h;
+  const inp=document.getElementById("recq");inp.oninput=()=>{REC_Q=inp.value;const pos=inp.selectionStart;vReceitas(v);bind();const n=document.getElementById("recq");n.focus();try{n.setSelectionRange(pos,pos);}catch(e){}};
+}
+
+const PHOTO_SLOTS=[["antes","Antes"],["f1","Fim fase 1"],["f2","Fim fase 2"],["f3","Fim fase 3"],["f4","Fim fase 4"],["f5","Fim fase 5"],["f6","Depois (fim)"]];
+function badgesFor(p){
+  const st=personStats(p),dn=done(),prof=S.perfil[p]||{};
+  const phaseDone=ph=>{for(let d=ph.dias[0];d<=ph.dias[1];d++)if(!dn[d])return false;return true;};
+  const list=[["Primeiro passo","Concluir o dia 1",!!dn[1],ICON.trophy],["Ponto de partida","Peso inicial e foto de antes",!!(prof.pesoInicial&&prof.fotos&&prof.fotos.antes),ICON.camera]];
+  PH.forEach(ph=>list.push(["Fase "+ph.n+" concluída",ph.nome,phaseDone(ph),ICON.trophy]));
+  list.push(["Semana impecável","7 dias seguidos com todas as refeições",st.best>=7,ICON.flame],["Hidratado","7 dias batendo a meta de água",st.wDays>=7,ICON.drop],["100 litros","100 L de água no protocolo",st.wTotal>=100000,ICON.drop],["30 dias perfeitos","30 dias com todas as refeições",st.perfect>=30,ICON.flame],["Protocolo completo","Os 63 dias concluídos",Object.keys(dn).length>=63,ICON.trophy]);
+  return {st,list};
+}
+function vProgresso(v){
+  const dn=Object.keys(done()).length;
+  let h=`<section class="card stack"><h2>Progresso</h2><div class="bar"><i style="width:${dn/63*100}%"></i></div><div class="small muted num">${dn} de 63 dias concluídos · fase atual: ${phaseOf(currentDay()).n}</div>
+   ${MODE==="db"&&!ASSETS?'<div class="warn">Envio de fotos indisponível neste acesso. Quem é dono da página ou Editor consegue enviar.</div>':""}${MODE==="local"?`<div class="note stack" style="gap:8px"><span>Tudo o que vocês marcam fica salvo neste aparelho e neste navegador. Faça um backup de vez em quando: ele guarda checks, água, pesos e fotos num arquivo, que também serve para passar os dados para outro celular.</span><div class="row"><button class="btn" data-backup="1">Baixar backup</button><label class="btn ghost" for="imp-bk" style="display:inline-flex;align-items:center">Restaurar backup<input id="imp-bk" type="file" accept="application/json,.json" data-import="1" hidden></label></div></div>`:""}</section><div class="pgrid">`;
+  PEOPLE.forEach(p=>{
+    const prof=S.perfil[p.id]||{},pesos=(prof.pesos||[]).slice().sort((a,b)=>a.t-b.t),last=pesos.length?pesos[pesos.length-1].kg:null,ini=prof.pesoInicial;
+    const diff=(ini&&last!=null)?(last-ini):null;const {st,list}=badgesFor(p.id);
+    h+=`<section class="card stack"><div class="row" style="justify-content:space-between"><h3>${p.nome}</h3>${p.id===ME?'<span class="tag">você</span>':""}</div>
+     <div class="row" style="align-items:flex-end">
+      <label class="field" style="flex:1;min-width:120px" for="pi-${p.id}">Peso inicial (kg)<input id="pi-${p.id}" type="number" inputmode="decimal" step="0.1" min="30" max="300" value="${ini!=null?esc(ini):""}" data-pinit="${p.id}"></label>
+      <label class="field" style="flex:1;min-width:120px" for="pn-${p.id}">Novo registro (kg)<input id="pn-${p.id}" type="number" inputmode="decimal" step="0.1" min="30" max="300" placeholder="ex.: 78,4"></label>
+      <button class="btn" data-addw="${p.id}">Registrar</button></div>
+     <div class="stats"><div class="stat"><b class="num">${last!=null?esc(last.toLocaleString("pt-BR")):(ini!=null?esc(Number(ini).toLocaleString("pt-BR")):"–")}</b><small>peso atual (kg)</small></div><div class="stat"><b class="num">${diff!=null?(diff>0?"+":"")+diff.toLocaleString("pt-BR",{maximumFractionDigits:1}):"–"}</b><small>desde o início</small></div><div class="stat"><b class="num">${st.streak}</b><small>dias seguidos</small></div>
+      <div class="stat"><b class="num">${st.perfect}</b><small>dias perfeitos</small></div><div class="stat"><b class="num">${(st.wTotal/1000).toLocaleString("pt-BR",{maximumFractionDigits:1})}</b><small>litros de água</small></div><div class="stat"><b class="num">${st.wDays}</b><small>dias na meta de água</small></div></div>
+     ${pesos.length?`<details class="orient"><summary>Histórico de peso (${pesos.length})</summary><ul>${pesos.slice().reverse().map((x,i)=>`<li class="num">${esc(new Date(x.t).toLocaleDateString("pt-BR"))} · dia ${esc(x.d)}: <b>${esc(x.kg.toLocaleString("pt-BR"))} kg</b> <button class="more" data-delw="${p.id}|${x.t}">remover</button></li>`).join("")}</ul></details>`:""}
+     <label class="field" for="wg-${p.id}">Meta de água por dia (litros)<input id="wg-${p.id}" type="number" inputmode="decimal" step="0.25" min="1" max="8" value="${goalOf(p.id)/1000}" data-wgoal="${p.id}"></label>
+     <h3 style="margin-top:4px">Fotos</h3><div class="photos">${PHOTO_SLOTS.map(([k,l])=>{const id=prof.fotos&&prof.fotos[k];const src=photoSrc(id);const can=MODE==="local"||!!ASSETS;
+       return `<label class="ph" for="ph-${p.id}-${k}">${src?`<img src="${esc(src)}" alt="Foto ${esc(l)} de ${p.nome}" loading="lazy">`:`${ICON.camera}<span>${can?"Adicionar":"Sem foto"}</span>`}<span class="lbl">${l}</span>${can?`<input id="ph-${p.id}-${k}" type="file" accept="image/*" data-photo="${p.id}|${k}" aria-label="Foto ${esc(l)} de ${p.nome}">`:""}</label>`;}).join("")}</div>
+     <h3 style="margin-top:4px">Conquistas</h3><div class="badges-grid">${list.map(([t,dsc,on,ic])=>`<div class="badge ${on?"on":""}">${ic}<div><b>${esc(t)}</b><small>${esc(dsc)}</small></div></div>`).join("")}</div>
+    </section>`;});
+  h+=`</div>`;
+  v.innerHTML=h;
+}
+
+/* =====================================================================
+   AÇÕES
+   ===================================================================== */
+function bind(){
+  document.querySelectorAll("[data-me]").forEach(b=>b.onclick=()=>{ME=b.dataset.me;LS.set("pd-eu",ME);render();});
+  document.querySelectorAll("[data-href]").forEach(b=>b.onclick=()=>go(b.dataset.href));
+  document.querySelectorAll("[data-dupla]").forEach(b=>b.onclick=()=>{DUPLA=b.dataset.dupla==="1";render();});
+  document.querySelectorAll("[data-toggle]").forEach(hd=>{const fn=()=>{const k=hd.dataset.toggle;const sec=hd.parentElement;OPEN[k]=sec.classList.contains("collapsed");render();};hd.onclick=fn;hd.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();fn();}};});
+  document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{
+    const [s,id,d]=b.dataset.pick.split("|");const key="d"+d+"-"+ME;const doc=JSON.parse(JSON.stringify(dayDoc(+d,ME)));doc.m=doc.m||{};
+    if(doc.m[s]===id){delete doc.m[s];}else{doc.m[s]=id;OPEN[d+s]=false;}
+    save("dias",key,doc);render();
+    if(doc.m[s]){const st=personDayStats(+d,ME);if(st.full)toast("Todas as refeições do dia feitas!");}
+  });
+  document.querySelectorAll("[data-water]").forEach(b=>b.onclick=()=>{
+    const d=VIEW_DAY||currentDay();const key="d"+d+"-"+ME;const doc=JSON.parse(JSON.stringify(dayDoc(d,ME)));doc.m=doc.m||{};const before=doc.w||0;
+    doc.w=Math.max(0,before+Number(b.dataset.water));saveLater("dias",key,doc,600);
+    if(before<goalOf(ME)&&doc.w>=goalOf(ME))toast("Meta de água batida!");
+  });
+  document.querySelectorAll("[data-finish]").forEach(b=>b.onclick=()=>{
+    const d=+b.dataset.finish;const box=document.getElementById("concluir");
+    const pending=PEOPLE.some(p=>!personDayStats(d,p.id).full);
+    if(pending&&!box.dataset.confirm){box.dataset.confirm="1";b.textContent="Concluir mesmo assim";const n=document.createElement("p");n.className="small";n.textContent="Ainda faltam refeições. Toque de novo para concluir o dia assim mesmo.";box.appendChild(n);return;}
+    const p=JSON.parse(JSON.stringify(S.progresso||{}));p.concluidos=p.concluidos||{};p.concluidos[d]=new Date().toISOString();if(!p.inicio)p.inicio=new Date().toISOString();
+    save("progresso","geral",p);VIEW_DAY=null;
+    const ph=phaseOf(d);toast(d===ph.dias[1]?"Fase "+ph.n+" concluída! Hora da foto de fim de fase.":d===63?"Protocolo completo!":"Dia "+d+" concluído. Bora para o dia "+(d+1)+"!");
+    if(location.hash!=="#hoje")go("hoje");else render();window.scrollTo({top:0});
+  });
+  document.querySelectorAll("[data-undo]").forEach(b=>b.onclick=()=>{const d=+b.dataset.undo;const p=JSON.parse(JSON.stringify(S.progresso||{}));if(p.concluidos)delete p.concluidos[d];save("progresso","geral",p);render();toast("Dia "+d+" reaberto.");});
+  document.querySelectorAll("[data-per]").forEach(b=>b.onclick=()=>{SHOP.per=b.dataset.per;render();});
+  document.querySelectorAll("[data-wk]").forEach(b=>b.onclick=()=>{SHOP.wk=+b.dataset.wk;render();});
+  document.querySelectorAll("[data-mes]").forEach(b=>b.onclick=()=>{SHOP.mes=+b.dataset.mes;SHOP.fw=null;render();});
+  document.querySelectorAll("[data-fase]").forEach(b=>b.onclick=()=>{SHOP.fase=+b.dataset.fase;SHOP.fw=null;render();});
+  document.querySelectorAll("[data-fw]").forEach(b=>b.onclick=()=>{SHOP.fw=+b.dataset.fw;render();});
+  document.querySelectorAll("[data-ck]").forEach(c=>c.onchange=()=>{const o=Object.assign({},S.compras||{});if(c.checked)o[c.dataset.ck]=1;else delete o[c.dataset.ck];save("compras","lista",o);c.closest("tr").classList.toggle("got",c.checked);});
+  document.querySelectorAll("[data-clearck]").forEach(b=>b.onclick=()=>{const pre=b.dataset.clearck;const o={};Object.keys(S.compras||{}).forEach(k=>{if(!k.startsWith(pre))o[k]=1;});save("compras","lista",o);render();});
+  document.querySelectorAll("[data-backup]").forEach(b=>b.onclick=()=>exportBackup());
+  document.querySelectorAll("[data-import]").forEach(i=>i.onchange=()=>{if(i.files&&i.files[0])importBackup(i.files[0]);});
+  document.querySelectorAll("[data-recf]").forEach(b=>b.onclick=()=>{REC_F=+b.dataset.recf;render();});
+  document.querySelectorAll("[data-pinit]").forEach(i=>i.onchange=()=>{const p=i.dataset.pinit;const v=parseFloat(String(i.value).replace(",","."));const prof=JSON.parse(JSON.stringify(S.perfil[p]||{}));if(isFinite(v)&&v>0)prof.pesoInicial=Math.round(v*10)/10;else delete prof.pesoInicial;save("perfil",p,prof);render();toast("Peso inicial salvo.");});
+  document.querySelectorAll("[data-wgoal]").forEach(i=>i.onchange=()=>{const p=i.dataset.wgoal;const v=parseFloat(String(i.value).replace(",","."));const prof=JSON.parse(JSON.stringify(S.perfil[p]||{}));if(isFinite(v)&&v>=1&&v<=8)prof.aguaMeta=Math.round(v*1000);else delete prof.aguaMeta;save("perfil",p,prof);render();});
+  document.querySelectorAll("[data-addw]").forEach(b=>b.onclick=()=>{const p=b.dataset.addw;const inp=document.getElementById("pn-"+p);const v=parseFloat(String(inp.value).replace(",","."));
+    if(!isFinite(v)||v<30||v>300){toast("Digite um peso entre 30 e 300 kg.");inp.focus();return;}
+    const prof=JSON.parse(JSON.stringify(S.perfil[p]||{}));prof.pesos=prof.pesos||[];prof.pesos.push({t:Date.now(),d:currentDay(),kg:Math.round(v*10)/10});if(prof.pesoInicial==null)prof.pesoInicial=Math.round(v*10)/10;save("perfil",p,prof);render();toast("Peso registrado.");});
+  document.querySelectorAll("[data-delw]").forEach(b=>b.onclick=e=>{e.preventDefault();const [p,t]=b.dataset.delw.split("|");const prof=JSON.parse(JSON.stringify(S.perfil[p]||{}));prof.pesos=(prof.pesos||[]).filter(x=>String(x.t)!==t);save("perfil",p,prof);render();});
+  document.querySelectorAll("[data-photo]").forEach(inp=>inp.onchange=async()=>{
+    const [p,k]=inp.dataset.photo.split("|");const file=inp.files&&inp.files[0];if(!file)return;const box=inp.closest(".ph");box.classList.add("busy");
+    try{
+      const blob=await shrink(file,1600,.85);
+      let ref;
+      if(MODE==="local"){const key=p+"-"+k2(k)+"-"+Date.now();await IDB.put(key,blob);ref="idb:"+key;}
+      else{const up=await ASSETS.upload(blob,{type:"image/jpeg"});ref=up.id;}
+      const prof=JSON.parse(JSON.stringify(S.perfil[p]||{}));prof.fotos=prof.fotos||{};prof.fotos[k]=ref;save("perfil",p,prof);toast("Foto salva.");render();
+    }catch(e){box.classList.remove("busy");const c=e&&e.code;toast(c==="too_large"?"Foto grande demais. Tente outra.":c==="unsupported_type"?"Formato não aceito. Use JPG ou PNG.":c==="quota_or_state"?"Espaço de fotos cheio.":"Não consegui enviar a foto. Tente de novo.");}
+  });
+}
+const k2=s=>String(s).replace(/[^a-z0-9]/gi,"");
+async function shrink(file,max,q){
+  let bmp;try{bmp=await createImageBitmap(file);}catch(e){return file;}
+  const s=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement("canvas");c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
+  c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),"image/jpeg",q));
+}
+
+document.getElementById("cartbtn").onclick=()=>{SHOP.per="mes";SHOP.fw=null;if(location.hash==="#compras")render();else go("compras");};
+document.getElementById("me-g").onclick=()=>{ME="gabriel";LS.set("pd-eu",ME);render();};
+document.getElementById("me-l").onclick=()=>{ME="leticia";LS.set("pd-eu",ME);render();};
+document.querySelectorAll("nav.bottom button").forEach(b=>b.onclick=()=>{if(b.dataset.go==="hoje"){VIEW_DAY=null;if(location.hash==="#hoje"){render();return;}}go(b.dataset.go);});
+window.addEventListener("hashchange",readHash);
+readHash();
+initStore();
+</script>
+
+</body>
+</html>

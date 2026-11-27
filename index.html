@@ -479,16 +479,19 @@ const CATS=[["Proteínas",["frango","patinho","tilápia","atum","ovo"]],["Hortif
 /* =====================================================================
    ARMAZENAMENTO — db compartilhado (com cópia local se indisponível)
    ===================================================================== */
-const S={dias:{},progresso:{concluidos:{}},perfil:{},compras:{}};
+const S={dias:{},progresso:{concluidos:{}},perfil:{},compras:{},fotos:{},avisos:{}};
 let DB=null, ASSETS=null, MODE="carregando", queue={}, loadTimer=null;
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 function setStatus(cls,txt){const el=document.getElementById("status");el.className="status "+cls;el.querySelector("span").textContent=txt;}
 async function initStore(){
   const cl=window.claude;
   if(cl&&cl.use){try{DB=await cl.use("db");}catch(e){DB=null;} try{ASSETS=await cl.use("assets");}catch(e){ASSETS=null;}}
-  if(!DB){MODE="local";const saved=LS.get("pd-local",null);if(saved)Object.assign(S,saved);
+  if(!DB){
     try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
-    setStatus("ok","Salvo neste aparelho");render();return;}
+    const code=readCodigo();
+    if(code){try{await initFirebase(code);return;}catch(e){console.warn(e);toast("Sem conexão com a nuvem agora. Salvando neste aparelho.");}}
+    else if(!LS.get("pd-sozinho",false)){MODE="setup";setStatus("local","Escolha como salvar");render();return;}
+    startLocal();return;}
   MODE="db";setStatus("","Carregando…");
   loadTimer=setTimeout(()=>setStatus("local","Sem conexão com os dados ainda"),10000);
   const sub=(col,fn)=>DB.collection(col).onSnapshot(snap=>{
@@ -500,7 +503,61 @@ async function initStore(){
   sub("perfil",o=>{S.perfil=o;});
   sub("compras",o=>{S.compras=o.lista||{};});
 }
+function startLocal(){MODE="local";const saved=LS.get("pd-local",null);if(saved)Object.assign(S,saved);setStatus("ok","Salvo neste aparelho");render();}
+
+/* ---------- Firebase (site no GitHub): sincroniza a dupla pelo código ---------- */
+const FB_CFG={apiKey:"AIzaSyAxMZ6maW4VX9mXDWLnbVz2W9cLckclxT0",authDomain:"desafio-em-dupla.firebaseapp.com",projectId:"desafio-em-dupla",storageBucket:"desafio-em-dupla.firebasestorage.app",messagingSenderId:"934520468408",appId:"1:934520468408:web:abd7d046bd11238a09554d"};
+const VAPID="BNfMBZ38yswwoVb2Km_7N3cGhLrXWYwC_ncoNRxpN86Ih3lsMFCz0q3Ogm91-4SmbcqNGtI7iWzfcTfrgzO1pvs";
+const FBV="10.14.1", FBBASE="https://www.gstatic.com/firebasejs/"+FBV+"/";
+let FB=null;
+function readCodigo(){let c=null;try{const u=new URL(location.href);c=u.searchParams.get("codigo");if(c){u.searchParams.delete("codigo");history.replaceState(null,"",u.pathname+u.search+u.hash);}}catch(e){}
+  c=(c||LS.get("pd-codigo",""))||"";c=String(c).trim().toLowerCase().replace(/[^a-z0-9-]/g,"");if(c.length>=12){LS.set("pd-codigo",c);LS.set("pd-sozinho",false);return c;}return null;}
+function novoCodigo(){const a="abcdefghjkmnpqrstuvwxyz23456789";const r=new Uint32Array(12);crypto.getRandomValues(r);const s=[...r].map(x=>a[x%a.length]).join("");return "dupla-"+s.slice(0,4)+"-"+s.slice(4,8)+"-"+s.slice(8,12);}
+const inviteLink=c=>location.origin+location.pathname+"?codigo="+encodeURIComponent(c);
+async function initFirebase(code){
+  const [appM,authM,fsM]=await Promise.all([import(FBBASE+"firebase-app.js"),import(FBBASE+"firebase-auth.js"),import(FBBASE+"firebase-firestore.js")]);
+  const app=appM.getApps().length?appM.getApp():appM.initializeApp(FB_CFG);
+  const auth=authM.getAuth(app);await authM.signInAnonymously(auth);
+  let db;try{db=fsM.initializeFirestore(app,{localCache:fsM.persistentLocalCache({tabManager:fsM.persistentMultipleTabManager()})});}catch(e){db=fsM.getFirestore(app);}
+  FB={app,auth,db,fs:fsM,code};MODE="fb";setStatus("","Sincronizando…");
+  await migrateLocal();
+  loadTimer=setTimeout(()=>setStatus("local","Sem internet: salva aqui e sincroniza depois"),10000);
+  const sub=(n,fn)=>fsM.onSnapshot(fsM.collection(db,"duplas",code,n),{includeMetadataChanges:true},snap=>{
+      if(!snap.metadata.fromCache){clearTimeout(loadTimer);setStatus("ok","Sincronizado com a dupla");}
+      const o={};snap.forEach(d=>{o[d.id]=d.data();});fn(o);render();
+    },err=>{clearTimeout(loadTimer);setStatus("local","Erro ao sincronizar ("+err.code+")");});
+  sub("dias",o=>{S.dias=o;});
+  sub("progresso",o=>{S.progresso=o.geral||{concluidos:{}};if(!S.progresso.concluidos)S.progresso.concluidos={};});
+  sub("perfil",o=>{S.perfil=o;});
+  sub("compras",o=>{S.compras=o.lista||{};});
+  sub("fotos",o=>{S.fotos=o;});
+  sub("avisos",o=>{S.avisos=o;});
+  render();
+}
+async function migrateLocal(){
+  const loc=LS.get("pd-local",null);if(!loc||LS.get("pd-migrado","")===FB.code)return;
+  const {fs,db,code}=FB;const has=(await fs.getDocs(fs.collection(db,"duplas",code,"dias"))).size>0;
+  if(!has){
+    const w=[];Object.entries(loc.dias||{}).forEach(([id,b])=>w.push(fs.setDoc(fs.doc(db,"duplas",code,"dias",id),b)));
+    if(loc.progresso&&Object.keys(loc.progresso.concluidos||{}).length)w.push(fs.setDoc(fs.doc(db,"duplas",code,"progresso","geral"),loc.progresso));
+    if(loc.compras&&Object.keys(loc.compras).length)w.push(fs.setDoc(fs.doc(db,"duplas",code,"compras","lista"),loc.compras));
+    for(const [p,prof] of Object.entries(loc.perfil||{})){const pr=JSON.parse(JSON.stringify(prof));
+      for(const [k,ref] of Object.entries(pr.fotos||{})){const s=String(ref);if(s.startsWith("idb:")){const b=await IDB.get(s.slice(4)).catch(()=>null);if(b){const key=p+"-"+k2(k)+"-"+Date.now();const du=await blobToDataURL(await shrink(b,1000,.8));w.push(fs.setDoc(fs.doc(db,"duplas",code,"fotos",key),{data:du,t:Date.now()}));pr.fotos[k]="fs:"+key;}else delete pr.fotos[k];}}
+      w.push(fs.setDoc(fs.doc(db,"duplas",code,"perfil",p),pr));}
+    await Promise.all(w);toast("Dados deste aparelho enviados para a dupla.");
+  }
+  LS.set("pd-migrado",code);
+}
+function leaveDupla(){LS.set("pd-codigo","");LS.set("pd-sozinho",true);location.reload();}
+async function joinDupla(code){LS.set("pd-codigo",code);LS.set("pd-sozinho",false);try{await initFirebase(code);}catch(e){toast("Não consegui conectar. Confira a internet e tente de novo.");startLocal();}}
+
 function save(col,id,body){
+  if(MODE==="fb"){
+    if(col==="progresso")S.progresso=body; else if(col==="compras")S.compras=body; else {S[col]=S[col]||{};S[col][id]=body;}
+    const path=col+"/"+id;const {fs,db,code}=FB;
+    queue[path]=(queue[path]||Promise.resolve()).then(()=>fs.setDoc(fs.doc(db,"duplas",code,col,id),JSON.parse(JSON.stringify(body)))).catch(e=>{console.warn(e);toast("Não consegui salvar na nuvem agora. Tente de novo.");});
+    return;
+  }
   if(MODE!=="db"){ if(col==="progresso")S.progresso=body; else if(col==="compras")S.compras=body; else {S[col][id]=body;} LS.set("pd-local",S); return; }
   if(col==="progresso")S.progresso=body; else if(col==="compras")S.compras=body; else S[col][id]=body;
   const path=col+"/"+id;
@@ -515,6 +572,7 @@ const IDB={db:null,open(){if(this.db)return Promise.resolve(this.db);return new 
 const PHOTO_URL={},PHOTO_LOADING={};
 function photoSrc(ref){if(!ref)return null;ref=String(ref);
   if(ref.startsWith("data:"))return ref;
+  if(ref.startsWith("fs:")){const f=S.fotos&&S.fotos[ref.slice(3)];return f&&f.data?f.data:null;}
   if(ref.startsWith("idb:")){const k=ref.slice(4);if(PHOTO_URL[k])return PHOTO_URL[k];
     if(!PHOTO_LOADING[k]){PHOTO_LOADING[k]=1;IDB.get(k).then(b=>{if(b){PHOTO_URL[k]=URL.createObjectURL(b);render();}}).catch(()=>{});}return null;}
   return "/_blob/"+ref;}
@@ -580,6 +638,85 @@ const ICON={check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 let toastT;function toast(t){let el=document.querySelector(".toast");if(!el){el=document.createElement("div");el.className="toast";el.setAttribute("role","status");document.body.appendChild(el);}el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true;},3500);}
 
 /* =====================================================================
+   LEMBRETES — água, refeições, preparo e compras
+   (mesma regra usada pelo servidor de push em scripts/lembretes.mjs)
+   ===================================================================== */
+const LEMB_DEF={ritual:"06:30",cafe:"07:30",lmanha:"10:00",almoco:"12:30",ltarde:"16:00",ltarde2:"17:30",jantar:"19:00",ceia:"21:30",aguaInicio:"08:00",aguaFim:"21:00",aguaCada:60,preparo:"19:00",on:{agua:true,refeicoes:true,preparo:true}};
+const lembOf=p=>{const c=(S.perfil[p]&&S.perfil[p].lembretes)||{};return Object.assign({},LEMB_DEF,c,{on:Object.assign({},LEMB_DEF.on,c.on||{})});};
+const hm=s=>{const m=String(s||"").match(/^(\d{1,2}):(\d{2})/);return m?(+m[1])*60+(+m[2]):null;};
+function spNow(){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());const g=t=>parts.find(x=>x.type===t).value;return {date:g("year")+"-"+g("month")+"-"+g("day"),min:(+g("hour"))*60+(+g("minute"))};}
+function dueEvents(p,fromMin,toMin){
+  const cfg=lembOf(p),d=currentDay(),ph=phaseOf(d),f=ph.n,doc=dayDoc(d,p),m=doc.m||{},w=doc.w||0,goal=goalOf(p),out=[];
+  const inW=t=>t!=null&&t>fromMin&&t<=toMin;
+  if(cfg.on.refeicoes)SLOT_ORDER(f).forEach(s=>{if(inW(hm(cfg[s]))&&!m[s]){const sug=D[d-1].s[s];
+    out.push(s==="ritual"?{tag:"ritual",title:"Bom dia! Água + shot",body:"Beba "+ph.agua+" de água e tome o shot. Dia "+d+" · Fase "+f+"."}
+      :{tag:"ref-"+s,title:SLOTN[s]+" · dia "+d,body:"Sugestão de hoje: "+sug+". Toque para ver as opções e marcar."});}});
+  if(cfg.on.agua&&w<goal){const a=hm(cfg.aguaInicio),b=hm(cfg.aguaFim),step=Math.max(15,+cfg.aguaCada||60);let hit=null;for(let t=a;t!=null&&b!=null&&t<=b;t+=step)if(inW(t))hit=t;
+    if(hit!=null)out.push({tag:"agua",title:"Hora de beber água",body:"Você está em "+(w/1000).toLocaleString("pt-BR",{maximumFractionDigits:2})+" de "+(goal/1000).toLocaleString("pt-BR")+" L hoje."});}
+  if(cfg.on.preparo&&inW(hm(cfg.preparo))){const wk=weekOf(d),r=(d-1)%7;
+    if(d===1)out.push({tag:"prep",title:"Preparo 1 da semana 1",body:"Separe e cozinhe as bases dos dias 1 a 3. A lista está em Lista → Por semana."});
+    if(d%7===0&&d<63)out.push({tag:"prep",title:"Amanhã começa a semana "+(wk+1),body:"Faça o Preparo 1 hoje: "+PREP[wk][0]+"."});
+    if(r===2)out.push({tag:"prep",title:"Preparo 2 da semana "+wk,body:"Prepare as bases dos dias "+(d+1)+" a "+(d+4)+": "+PREP[wk-1][1]+"."});
+    if(d===28||d===58)out.push({tag:"compras",title:"Compra do mês chegando",body:"Daqui a 2 dias começa o "+(d===28?"mês 2":"período final")+". Veja a lista em Lista → Compra do mês."});
+  }
+  return out;
+}
+const pushOn=()=>LS.get("pd-push-"+ME,null);
+const serverAlive=()=>{const s=S.avisos&&S.avisos._servidor;return s&&s.ultimo&&(Date.now()-s.ultimo)<35*60000;};
+let SWREG=null;
+async function swReg(){if(SWREG)return SWREG;if(!("serviceWorker" in navigator))return null;try{SWREG=await navigator.serviceWorker.register("firebase-messaging-sw.js",{scope:"./"});await navigator.serviceWorker.ready;}catch(e){SWREG=null;}return SWREG;}
+async function notify(ev){if(!("Notification" in window)||Notification.permission!=="granted")return;const reg=await swReg();const opt={body:ev.body,tag:ev.tag,icon:"icon.svg",badge:"icon.svg",data:{local:1,url:location.pathname+"#hoje"}};
+  if(reg&&reg.showNotification)reg.showNotification(ev.title,opt);else try{new Notification(ev.title,opt);}catch(e){}}
+function localTick(){
+  if(!ME||MODE==="db"||!("Notification" in window)||Notification.permission!=="granted")return;
+  if(MODE==="fb"&&pushOn()&&serverAlive())return; // o servidor já manda
+  const now=spNow(),key="pd-tick-"+ME,last=LS.get(key,null);let from=now.min-1;
+  if(last&&last.date===now.date)from=Math.max(last.min,now.min-20);
+  if(now.min>from)dueEvents(ME,from,now.min).forEach(notify);
+  LS.set(key,now);
+}
+async function enablePush(){
+  if(!("Notification" in window)){toast("Este navegador não mostra notificações.");return;}
+  const perm=await Notification.requestPermission();if(perm!=="granted"){toast("Notificações bloqueadas. Libere nas configurações do navegador.");render();return;}
+  LS.set("pd-tick-"+ME,spNow());
+  const reg=await swReg();
+  if(MODE==="fb"&&reg){try{
+      const mM=await import(FBBASE+"firebase-messaging.js");if(!(await mM.isSupported())){toast("Lembretes ativos com o app aberto. Este navegador não recebe push com o app fechado.");render();return;}
+      const token=await mM.getToken(mM.getMessaging(FB.app),{vapidKey:VAPID,serviceWorkerRegistration:reg});
+      if(token){const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));const id="t-"+[...new Uint8Array(h)].slice(0,16).map(b=>b.toString(16).padStart(2,"0")).join("");
+        save("avisos",id,{token,pessoa:ME,ativo:true,criado:Date.now(),aparelho:navigator.userAgent.slice(0,120)});LS.set("pd-push-"+ME,id);}
+      toast("Lembretes ativados neste aparelho.");}catch(e){console.warn(e);toast("Lembretes ativos com o app aberto. O push com o app fechado não foi liberado aqui.");}}
+  else toast("Lembretes ativados enquanto o app estiver aberto.");
+  notify({tag:"teste",title:"Lembretes ligados",body:"É assim que os avisos vão aparecer."});render();
+}
+function disablePush(){const id=pushOn();if(id&&MODE==="fb")save("avisos",id,Object.assign({},(S.avisos||{})[id]||{},{ativo:false}));LS.set("pd-push-"+ME,null);toast("Lembretes desligados neste aparelho.");render();}
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent),isStandalone=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone;
+function lembretesCard(){
+  if(MODE==="db")return `<section class="card stack"><h3>Lembretes</h3><p class="small muted">Os lembretes funcionam no site do app (crm.huven.com.br/desafioemdupla), não dentro do Claude.</p></section>`;
+  const perm=("Notification" in window)?Notification.permission:"unsupported",cfg=lembOf(ME),on=perm==="granted"&&(pushOn()||MODE!=="fb"),nome=PEOPLE.find(p=>p.id===ME).nome;
+  const t=(k,l)=>`<label class="field" for="lb-${k}">${l}<input id="lb-${k}" type="time" value="${esc(cfg[k])}" data-lemb="${k}"></label>`;
+  const sw=(k,l)=>`<label class="row small" style="gap:8px;font-weight:600;cursor:pointer"><input type="checkbox" data-lembon="${k}" ${cfg.on[k]?"checked":""} style="width:20px;height:20px;accent-color:var(--primary)">${l}</label>`;
+  return `<section class="card stack"><div class="row" style="justify-content:space-between"><h3>Lembretes de ${nome}</h3><span class="tag">${on?"ligados neste aparelho":"desligados"}</span></div>
+   <p class="small muted">Avisos de água, de cada refeição (só se ainda não foi marcada), do preparo da semana e da compra do mês. Cada pessoa liga no próprio celular e no PC.</p>
+   ${isIOS&&!isStandalone?'<div class="warn">No iPhone: toque em Compartilhar → "Adicionar à Tela de Início" e abra o app por lá. Só assim o iPhone libera notificações.</div>':""}
+   ${perm==="denied"?'<div class="warn">As notificações estão bloqueadas neste navegador. Libere nas configurações do site e toque em ativar de novo.</div>':""}
+   <div class="row">${on?`<button class="btn" data-pushoff="1">Desligar neste aparelho</button><button class="btn ghost" data-pushtest="1">Testar aviso</button>`:`<button class="btn primary" data-pushon="1" ${perm==="unsupported"?"disabled":""}>Ativar lembretes neste aparelho</button>`}</div>
+   <div class="row" style="gap:16px">${sw("agua","Água")}${sw("refeicoes","Refeições")}${sw("preparo","Preparo e compras")}</div>
+   <div class="stats" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${t("ritual","Ao acordar")}${t("cafe","Café da manhã")}${t("lmanha","Lanche da manhã")}${t("almoco","Almoço")}${t("ltarde","Lanche da tarde")}${t("ltarde2","Lanche 2 (fase 5)")}${t("jantar","Jantar")}${t("ceia","Ceia")}${t("preparo","Preparo")}</div>
+   <div class="row" style="align-items:flex-end">${t("aguaInicio","Água: das")}${t("aguaFim","até")}<label class="field" for="lb-aguaCada">a cada<select id="lb-aguaCada" data-lemb="aguaCada" style="font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);min-height:44px;background:var(--surface);color:var(--ink)">${[30,45,60,90,120].map(n=>`<option value="${n}" ${+cfg.aguaCada===n?"selected":""}>${n} min</option>`).join("")}</select></label></div>
+   <p class="tiny muted">${MODE==="fb"?(serverAlive()?"Servidor de avisos ativo: chegam mesmo com o app fechado.":"Com o app fechado, os avisos dependem do servidor de lembretes do GitHub. Enquanto ele não estiver ligado, chegam com o app aberto ou minimizado."):"Sem a dupla sincronizada, os avisos chegam com o app aberto ou minimizado."}</p></section>`;
+}
+function syncCard(){
+  if(MODE==="db")return "";
+  if(MODE==="fb")return `<section class="card stack"><h3>Dupla sincronizada</h3><p class="small muted">Tudo o que um marca aparece no celular do outro. Para entrar em outro aparelho, use o mesmo código ou o link.</p>
+   <div class="row"><code style="font-size:15px;font-weight:700;padding:8px 12px;background:var(--surface2);border-radius:10px;user-select:all">${esc(FB.code)}</code><button class="btn" data-copy="${esc(inviteLink(FB.code))}">Copiar link de convite</button></div>
+   <details class="orient"><summary>Sair desta dupla neste aparelho</summary><p>Os dados continuam na nuvem. Este aparelho passa a salvar só localmente.</p><button class="btn ghost" data-leave="1">Sair da dupla</button></details></section>`;
+  return `<section class="card stack"><h3>Sincronizar com a dupla</h3><p class="small muted">Hoje este aparelho salva só localmente. Crie um código da dupla (ou use o que o outro criou) para os dois verem tudo junto.</p>${setupButtons()}</section>`;
+}
+const setupButtons=()=>`<div class="row"><button class="btn primary" data-newcode="1">Criar código da dupla</button></div>
+  <div class="row" style="align-items:flex-end"><label class="field" for="joincode" style="flex:1;min-width:200px">Já tenho um código<input id="joincode" type="text" autocomplete="off" autocapitalize="off" placeholder="dupla-xxxx-xxxx-xxxx"></label><button class="btn" data-join="1">Entrar</button></div>`;
+
+/* =====================================================================
    TELAS
    ===================================================================== */
 let ROUTE="hoje", SHOP={per:"mes",wk:null,fase:null,mes:null,fw:null};
@@ -595,6 +732,7 @@ function render(){
   const cb=document.getElementById("cartbtn");if(ROUTE==="compras")cb.setAttribute("aria-current","page");else cb.removeAttribute("aria-current");
   const v=document.getElementById("view");
   if(!ME){v.innerHTML=`<div class="card stack"><h2>Quem está usando este aparelho?</h2><p class="muted">O app marca as refeições e a água de quem estiver selecionado. Dá para trocar a qualquer momento no topo.</p><div class="row"><button class="btn primary" data-me="gabriel">Sou o Gabriel</button><button class="btn primary" data-me="leticia">Sou a Letícia</button></div></div>`;bind();return;}
+  if(MODE==="setup"){v.innerHTML=`<div class="card stack"><h2>Salvar junto com a dupla</h2><p class="muted">Com um código da dupla, os checks, a água, os pesos e as fotos aparecem no celular dos dois. Um de vocês cria o código e manda o link para o outro.</p>${setupButtons()}<button class="more" data-solo="1">Usar só neste aparelho por enquanto</button></div>`;bind();return;}
   ({hoje:vHoje,dias:vDias,compras:vCompras,receitas:vReceitas,progresso:vProgresso})[ROUTE](v);
   bind();
 }
@@ -611,6 +749,8 @@ function vHoje(v){
     <div class="people">${PEOPLE.map(p=>{const st=personDayStats(d,p.id);return `<div class="pcard ${p.id===ME?"me":""}"><b>${p.nome}</b><div class="small muted num">${st.n}/${st.total} refeições · ${(st.w/1000).toLocaleString("pt-BR",{maximumFractionDigits:2})} L</div><div class="bar" style="margin-top:6px"><i style="width:${st.n/st.total*100}%"></i></div></div>`;}).join("")}</div>
     ${ph.jejum?`<details class="orient"><summary>Jejum nesta fase</summary><p>${esc(ph.jejum)} O manual do casal não programa jejum sem liberação da nutricionista.</p></details>`:""}
   </section>`;
+  if(MODE!=="db"&&MODE!=="carregando"&&("Notification" in window)&&Notification.permission!=="granted")
+    h+=`<section class="card row" style="justify-content:space-between"><span class="small"><b>Ligue os lembretes</b> de água, refeições e preparo neste aparelho.</span><button class="btn primary" data-pushon="1">Ativar lembretes</button></section>`;
   const w=mdoc.w||0,goal=goalOf(ME),pct=Math.min(100,w/goal*100);
   h+=`<section class="card water"><div class="ring" style="--p:${pct}"><div><span><b class="num">${(w/1000).toLocaleString("pt-BR",{maximumFractionDigits:2})}</b><br><span class="tiny muted">de ${(goal/1000).toLocaleString("pt-BR")} L</span></span></div></div>
     <div class="stack" style="gap:8px"><h3>Água de ${PEOPLE.find(p=>p.id===ME).nome}</h3><div class="tiny muted">Ao acordar: ${ph.agua}. Meta do dia: ${(goal/1000).toLocaleString("pt-BR")} L.</div>
@@ -767,11 +907,11 @@ function vProgresso(v){
       <div class="stat"><b class="num">${st.perfect}</b><small>dias perfeitos</small></div><div class="stat"><b class="num">${(st.wTotal/1000).toLocaleString("pt-BR",{maximumFractionDigits:1})}</b><small>litros de água</small></div><div class="stat"><b class="num">${st.wDays}</b><small>dias na meta de água</small></div></div>
      ${pesos.length?`<details class="orient"><summary>Histórico de peso (${pesos.length})</summary><ul>${pesos.slice().reverse().map((x,i)=>`<li class="num">${esc(new Date(x.t).toLocaleDateString("pt-BR"))} · dia ${esc(x.d)}: <b>${esc(x.kg.toLocaleString("pt-BR"))} kg</b> <button class="more" data-delw="${p.id}|${x.t}">remover</button></li>`).join("")}</ul></details>`:""}
      <label class="field" for="wg-${p.id}">Meta de água por dia (litros)<input id="wg-${p.id}" type="number" inputmode="decimal" step="0.25" min="1" max="8" value="${goalOf(p.id)/1000}" data-wgoal="${p.id}"></label>
-     <h3 style="margin-top:4px">Fotos</h3><div class="photos">${PHOTO_SLOTS.map(([k,l])=>{const id=prof.fotos&&prof.fotos[k];const src=photoSrc(id);const can=MODE==="local"||!!ASSETS;
+     <h3 style="margin-top:4px">Fotos</h3><div class="photos">${PHOTO_SLOTS.map(([k,l])=>{const id=prof.fotos&&prof.fotos[k];const src=photoSrc(id);const can=MODE==="local"||MODE==="fb"||!!ASSETS;
        return `<label class="ph" for="ph-${p.id}-${k}">${src?`<img src="${esc(src)}" alt="Foto ${esc(l)} de ${p.nome}" loading="lazy">`:`${ICON.camera}<span>${can?"Adicionar":"Sem foto"}</span>`}<span class="lbl">${l}</span>${can?`<input id="ph-${p.id}-${k}" type="file" accept="image/*" data-photo="${p.id}|${k}" aria-label="Foto ${esc(l)} de ${p.nome}">`:""}</label>`;}).join("")}</div>
      <h3 style="margin-top:4px">Conquistas</h3><div class="badges-grid">${list.map(([t,dsc,on,ic])=>`<div class="badge ${on?"on":""}">${ic}<div><b>${esc(t)}</b><small>${esc(dsc)}</small></div></div>`).join("")}</div>
     </section>`;});
-  h+=`</div>`;
+  h+=`</div>`+syncCard()+lembretesCard();
   v.innerHTML=h;
 }
 
@@ -811,6 +951,17 @@ function bind(){
   document.querySelectorAll("[data-fw]").forEach(b=>b.onclick=()=>{SHOP.fw=+b.dataset.fw;render();});
   document.querySelectorAll("[data-ck]").forEach(c=>c.onchange=()=>{const o=Object.assign({},S.compras||{});if(c.checked)o[c.dataset.ck]=1;else delete o[c.dataset.ck];save("compras","lista",o);c.closest("tr").classList.toggle("got",c.checked);});
   document.querySelectorAll("[data-clearck]").forEach(b=>b.onclick=()=>{const pre=b.dataset.clearck;const o={};Object.keys(S.compras||{}).forEach(k=>{if(!k.startsWith(pre))o[k]=1;});save("compras","lista",o);render();});
+  document.querySelectorAll("[data-pushon]").forEach(b=>b.onclick=()=>enablePush());
+  document.querySelectorAll("[data-pushoff]").forEach(b=>b.onclick=()=>disablePush());
+  document.querySelectorAll("[data-pushtest]").forEach(b=>b.onclick=()=>notify({tag:"teste",title:"Teste de lembrete",body:"Se você está vendo isto, os avisos funcionam neste aparelho."}));
+  const saveLemb=patch=>{const prof=JSON.parse(JSON.stringify(S.perfil[ME]||{}));prof.lembretes=Object.assign({},prof.lembretes||{},patch);save("perfil",ME,prof);};
+  document.querySelectorAll("[data-lemb]").forEach(i=>i.onchange=()=>{const k=i.dataset.lemb;saveLemb({[k]:k==="aguaCada"?+i.value:i.value});toast("Horário salvo.");});
+  document.querySelectorAll("[data-lembon]").forEach(i=>i.onchange=()=>{const on=Object.assign({},lembOf(ME).on,{[i.dataset.lembon]:i.checked});saveLemb({on});});
+  document.querySelectorAll("[data-newcode]").forEach(b=>b.onclick=async()=>{b.disabled=true;const c=novoCodigo();await joinDupla(c);toast("Código criado. Mande o link de convite para a dupla.");go("progresso");});
+  document.querySelectorAll("[data-join]").forEach(b=>b.onclick=async()=>{const inp=document.getElementById("joincode");const c=String(inp.value||"").trim().toLowerCase().replace(/[^a-z0-9-]/g,"");if(c.length<12){toast("Código inválido. Ele parece com dupla-xxxx-xxxx-xxxx.");return;}b.disabled=true;await joinDupla(c);toast("Pronto, vocês estão sincronizados.");});
+  document.querySelectorAll("[data-solo]").forEach(b=>b.onclick=()=>{LS.set("pd-sozinho",true);startLocal();});
+  document.querySelectorAll("[data-leave]").forEach(b=>b.onclick=()=>leaveDupla());
+  document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>{const t=b.dataset.copy;try{navigator.clipboard.writeText(t).then(()=>toast("Link copiado."),()=>prompt("Copie o link:",t));}catch(e){toast(t);}});
   document.querySelectorAll("[data-backup]").forEach(b=>b.onclick=()=>exportBackup());
   document.querySelectorAll("[data-import]").forEach(i=>i.onchange=()=>{if(i.files&&i.files[0])importBackup(i.files[0]);});
   document.querySelectorAll("[data-recf]").forEach(b=>b.onclick=()=>{REC_F=+b.dataset.recf;render();});
@@ -823,9 +974,10 @@ function bind(){
   document.querySelectorAll("[data-photo]").forEach(inp=>inp.onchange=async()=>{
     const [p,k]=inp.dataset.photo.split("|");const file=inp.files&&inp.files[0];if(!file)return;const box=inp.closest(".ph");box.classList.add("busy");
     try{
-      const blob=await shrink(file,1600,.85);
+      const blob=await shrink(file,MODE==="fb"?1000:1600,MODE==="fb"?.8:.85);
       let ref;
-      if(MODE==="local"){const key=p+"-"+k2(k)+"-"+Date.now();await IDB.put(key,blob);ref="idb:"+key;}
+      if(MODE==="fb"){const key=p+"-"+k2(k)+"-"+Date.now();const du=await blobToDataURL(blob);if(du.length>900000)throw {code:"too_large"};save("fotos",key,{data:du,t:Date.now()});ref="fs:"+key;}
+      else if(MODE==="local"){const key=p+"-"+k2(k)+"-"+Date.now();await IDB.put(key,blob);ref="idb:"+key;}
       else{const up=await ASSETS.upload(blob,{type:"image/jpeg"});ref=up.id;}
       const prof=JSON.parse(JSON.stringify(S.perfil[p]||{}));prof.fotos=prof.fotos||{};prof.fotos[k]=ref;save("perfil",p,prof);toast("Foto salva.");render();
     }catch(e){box.classList.remove("busy");const c=e&&e.code;toast(c==="too_large"?"Foto grande demais. Tente outra.":c==="unsupported_type"?"Formato não aceito. Use JPG ou PNG.":c==="quota_or_state"?"Espaço de fotos cheio.":"Não consegui enviar a foto. Tente de novo.");}
@@ -844,7 +996,7 @@ document.getElementById("me-l").onclick=()=>{ME="leticia";LS.set("pd-eu",ME);ren
 document.querySelectorAll("nav.bottom button").forEach(b=>b.onclick=()=>{if(b.dataset.go==="hoje"){VIEW_DAY=null;if(location.hash==="#hoje"){render();return;}}go(b.dataset.go);});
 window.addEventListener("hashchange",readHash);
 readHash();
-initStore();
+initStore().then(()=>{if(MODE!=="db"){if("Notification" in window&&Notification.permission==="granted")swReg();setInterval(localTick,30000);setTimeout(localTick,3000);}});
 </script>
 
 </body>

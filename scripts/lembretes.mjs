@@ -1,0 +1,106 @@
+// Servidor de lembretes: roda no GitHub Actions a cada ~10 min.
+// Lê cada dupla no Firestore e manda push (água, refeições, preparo, compras) para os aparelhos cadastrados.
+import { readFileSync } from "node:fs";
+import admin from "firebase-admin";
+
+const SA = process.env.FIREBASE_SERVICE_ACCOUNT;
+if (!SA) { console.log("Sem FIREBASE_SERVICE_ACCOUNT: nada a fazer."); process.exit(0); }
+admin.initializeApp({ credential: admin.credential.cert(JSON.parse(SA)) });
+const db = admin.firestore();
+const SITE = process.env.SITE_URL || "https://crm.huven.com.br/desafioemdupla/";
+
+// Cardápio e preparo lidos do próprio app (uma fonte só)
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+let D = [], PREP = [];
+try {
+  D = html.split("const D=`")[1].split("`.split")[0].split("\n").map(l => {
+    const [a, b, c] = l.split(";"); return { ca: a.split("|"), b, t: c.split("|") };
+  });
+} catch (e) { console.warn("sem cardápio", e.message); }
+try { PREP = JSON.parse(html.split("const PREP=")[1].split("];")[0] + "]"); } catch (e) { console.warn("sem preparo", e.message); }
+
+const PH = [[1,7,"300 a 500 ml"],[8,14,"300 a 500 ml"],[15,21,"300 a 500 ml"],[22,35,"500 ml"],[36,49,"700 ml a 1 L"],[50,63,"700 ml a 1 L"]];
+const phaseOf = d => PH.findIndex(p => d >= p[0] && d <= p[1]) + 1;
+const SLOTN = { ritual: "Ao acordar", cafe: "Café da manhã", lmanha: "Lanche da manhã", almoco: "Almoço", ltarde: "Lanche da tarde", ltarde2: "Lanche da tarde 2", jantar: "Jantar", ceia: "Ceia" };
+const ORDER = f => ["ritual", "cafe", "lmanha", "almoco", "ltarde"].concat(f === 5 ? ["ltarde2"] : []).concat(["jantar", "ceia"]);
+const DEF = { ritual: "06:30", cafe: "07:30", lmanha: "10:00", almoco: "12:30", ltarde: "16:00", ltarde2: "17:30", jantar: "19:00", ceia: "21:30", aguaInicio: "08:00", aguaFim: "21:00", aguaCada: 60, preparo: "19:00", on: { agua: true, refeicoes: true, preparo: true } };
+const hm = s => { const m = String(s || "").match(/^(\d{1,2}):(\d{2})/); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+function spNow() {
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+  const g = t => p.find(x => x.type === t).value;
+  return { date: `${g("year")}-${g("month")}-${g("day")}`, min: (+g("hour")) * 60 + (+g("minute")) };
+}
+function sug(d, s) {
+  const x = D[d - 1]; if (!x) return null; const f = phaseOf(d);
+  if (s === "cafe") return x.ca[0]; if (s === "lmanha") return x.ca[1]; if (s === "almoco") return x.b;
+  const k = f === 5 ? ["ltarde", "ltarde2", "jantar", "ceia"] : ["ltarde", "jantar", "ceia"];
+  const i = k.indexOf(s); return i >= 0 ? x.t[i] : null;
+}
+const L = n => (n / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+
+function events(cfg, d, doc, goal, from, to) {
+  const f = phaseOf(d), m = doc.m || {}, w = doc.w || 0, out = [], inW = t => t != null && t > from && t <= to;
+  if (cfg.on.refeicoes) for (const s of ORDER(f)) if (inW(hm(cfg[s])) && !m[s]) {
+    out.push(s === "ritual"
+      ? { tag: "ritual", title: "Bom dia! Água + shot", body: `Beba ${PH[f - 1][2]} de água e tome o shot. Dia ${d} · Fase ${f}.` }
+      : { tag: "ref-" + s, title: `${SLOTN[s]} · dia ${d}`, body: sug(d, s) ? `Sugestão de hoje: ${sug(d, s)}. Toque para ver as opções e marcar.` : "Toque para ver as opções e marcar." });
+  }
+  if (cfg.on.agua && w < goal) {
+    const a = hm(cfg.aguaInicio), b = hm(cfg.aguaFim), step = Math.max(15, +cfg.aguaCada || 60); let hit = null;
+    for (let t = a; t != null && b != null && t <= b; t += step) if (inW(t)) hit = t;
+    if (hit != null) out.push({ tag: "agua", title: "Hora de beber água", body: `Você está em ${L(w)} de ${L(goal)} L hoje.` });
+  }
+  if (cfg.on.preparo && inW(hm(cfg.preparo))) {
+    const wk = Math.ceil(d / 7), r = (d - 1) % 7;
+    if (d === 1) out.push({ tag: "prep", title: "Preparo 1 da semana 1", body: "Separe e cozinhe as bases dos dias 1 a 3. A lista está em Lista → Por semana." });
+    if (d % 7 === 0 && d < 63 && PREP[wk]) out.push({ tag: "prep", title: `Amanhã começa a semana ${wk + 1}`, body: `Faça o Preparo 1 hoje: ${PREP[wk][0]}.` });
+    if (r === 2 && PREP[wk - 1]) out.push({ tag: "prep", title: `Preparo 2 da semana ${wk}`, body: `Prepare as bases dos dias ${d + 1} a ${d + 4}: ${PREP[wk - 1][1]}.` });
+    if (d === 28 || d === 58) out.push({ tag: "compras", title: "Compra do mês chegando", body: `Daqui a 2 dias começa o ${d === 28 ? "mês 2" : "período final"}. Veja a lista em Lista → Compra do mês.` });
+  }
+  return out;
+}
+
+const now = spNow(), nowMs = Date.now();
+const avisos = await db.collectionGroup("avisos").get();
+const duplas = new Map();
+avisos.forEach(doc => {
+  const code = doc.ref.parent.parent?.id; if (!code) return;
+  if (!duplas.has(code)) duplas.set(code, { tokens: [], state: null });
+  const x = doc.data();
+  if (doc.id === "_servidor") duplas.get(code).state = x;
+  else if (x.ativo && x.token && x.pessoa) duplas.get(code).tokens.push({ id: doc.id, ...x });
+});
+
+let sent = 0;
+for (const [code, info] of duplas) {
+  const base = db.collection("duplas").doc(code);
+  let from = now.min - 15;
+  if (info.state?.ultimo && info.state.date === now.date) from = Math.max(info.state.min, now.min - 30);
+  if (info.tokens.length && now.min > from) {
+    const [prog, perf] = await Promise.all([base.collection("progresso").doc("geral").get(), base.collection("perfil").get()]);
+    const conc = (prog.data() || {}).concluidos || {}; let d = 1; while (d < 63 && conc[d]) d++;
+    const perfil = {}; perf.forEach(p => { perfil[p.id] = p.data(); });
+    for (const pessoa of [...new Set(info.tokens.map(t => t.pessoa))]) {
+      const prof = perfil[pessoa] || {}, c = prof.lembretes || {};
+      const cfg = { ...DEF, ...c, on: { ...DEF.on, ...(c.on || {}) } };
+      const day = await base.collection("dias").doc(`d${d}-${pessoa}`).get();
+      const evs = events(cfg, d, day.data() || {}, prof.aguaMeta || 4000, from, now.min);
+      const toks = info.tokens.filter(t => t.pessoa === pessoa);
+      for (const ev of evs) {
+        const res = await admin.messaging().sendEachForMulticast({
+          tokens: toks.map(t => t.token),
+          notification: { title: ev.title, body: ev.body },
+          webpush: { notification: { icon: SITE + "icon.svg", badge: SITE + "icon.svg", tag: ev.tag, renotify: true }, fcmOptions: { link: SITE + "#hoje" } }
+        });
+        sent += res.successCount;
+        res.responses.forEach((r, i) => {
+          const ec = (r.error && r.error.code) || "";
+          if (/registration-token-not-registered|invalid-registration-token|invalid-argument/.test(ec)) base.collection("avisos").doc(toks[i].id).update({ ativo: false }).catch(() => {});
+        });
+      }
+    }
+  }
+  await base.collection("avisos").doc("_servidor").set({ ultimo: nowMs, date: now.date, min: now.min });
+}
+console.log(`Duplas: ${duplas.size} · avisos enviados: ${sent} · ${now.date} ${Math.floor(now.min / 60)}:${String(now.min % 60).padStart(2, "0")}`);
+process.exit(0);

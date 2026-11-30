@@ -1,12 +1,25 @@
 // Servidor de lembretes: roda no GitHub Actions a cada ~10 min.
 // Lê cada dupla no Firestore e manda push (água, refeições, preparo, compras) para os aparelhos cadastrados.
 import { readFileSync } from "node:fs";
-import admin from "firebase-admin";
+import { Firestore } from "@google-cloud/firestore";
+import { GoogleAuth } from "google-auth-library";
 
 // Credencial: login sem chave do GitHub (GOOGLE_APPLICATION_CREDENTIALS criado pelo google-github-actions/auth)
 if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) { console.log("Sem credencial do Google: nada a fazer."); process.exit(0); }
-admin.initializeApp({ credential: admin.credential.applicationDefault(), projectId: "desafio-em-dupla" });
-const db = admin.firestore();
+const PROJECT = "desafio-em-dupla";
+const db = new Firestore({ projectId: PROJECT });
+const auth = new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/cloud-platform"] });
+let ACCESS = null;
+async function sendPush(token, ev) {
+  if (!ACCESS) ACCESS = await auth.getAccessToken();
+  const r = await fetch(`https://fcm.googleapis.com/v1/projects/${PROJECT}/messages:send`, {
+    method: "POST", headers: { Authorization: "Bearer " + ACCESS, "Content-Type": "application/json" },
+    body: JSON.stringify({ message: { token, notification: { title: ev.title, body: ev.body },
+      webpush: { notification: { icon: SITE + "icon.svg", badge: SITE + "icon.svg", tag: ev.tag, renotify: true }, fcm_options: { link: SITE + "#hoje" } } } })
+  });
+  if (r.ok) return { ok: true };
+  const t = await r.text(); return { ok: false, dead: r.status === 404 || /UNREGISTERED|INVALID_ARGUMENT/.test(t), erro: r.status + " " + t.slice(0, 200) };
+}
 const SITE = process.env.SITE_URL || "https://crm.huven.com.br/desafioemdupla/";
 
 // Cardápio e preparo lidos do próprio app (uma fonte só)
@@ -86,17 +99,10 @@ for (const [code, info] of duplas) {
       const day = await base.collection("dias").doc(`d${d}-${pessoa}`).get();
       const evs = events(cfg, d, day.data() || {}, prof.aguaMeta || 4000, from, now.min);
       const toks = info.tokens.filter(t => t.pessoa === pessoa);
-      for (const ev of evs) {
-        const res = await admin.messaging().sendEachForMulticast({
-          tokens: toks.map(t => t.token),
-          notification: { title: ev.title, body: ev.body },
-          webpush: { notification: { icon: SITE + "icon.svg", badge: SITE + "icon.svg", tag: ev.tag, renotify: true }, fcmOptions: { link: SITE + "#hoje" } }
-        });
-        sent += res.successCount;
-        res.responses.forEach((r, i) => {
-          const ec = (r.error && r.error.code) || "";
-          if (/registration-token-not-registered|invalid-registration-token|invalid-argument/.test(ec)) base.collection("avisos").doc(toks[i].id).update({ ativo: false }).catch(() => {});
-        });
+      for (const ev of evs) for (const t of toks) {
+        const r = await sendPush(t.token, ev);
+        if (r.ok) sent++;
+        else { console.warn("falha no envio:", r.erro); if (r.dead) await base.collection("avisos").doc(t.id).update({ ativo: false }).catch(() => {}); }
       }
     }
   }

@@ -5,9 +5,15 @@ on:
   workflow_dispatch:
     inputs:
       teste:
-        description: "Mandar uma notificação de teste agora"
-        type: boolean
-        default: false
+        description: "Teste (deixe 'nenhum' para a rodada normal)"
+        type: choice
+        options:
+          - nenhum
+          - simples
+          - agua
+          - agua:gabriel
+          - agua:leticia
+        default: nenhum
 concurrency: lembretes
 permissions:
   contents: read

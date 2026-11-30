@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
-<script>window.APP_VER="a228a9188876"</script>
+<script>window.APP_VER="33cac7ab21bc"</script>
 </head>
 <body>
 <title>Protocolo em Dupla</title>
@@ -698,7 +698,7 @@ async function enablePush(){
   else toast("Lembretes ativados enquanto o app estiver aberto.");
   notify({tag:"teste",title:"Lembretes ligados",body:"É assim que os avisos vão aparecer."});render();
 }
-function disablePush(){const id=pushOn();if(id&&MODE==="fb")save("avisos",id,Object.assign({},(S.avisos||{})[id]||{},{ativo:false}));LS.set("pd-push-"+ME,null);toast("Lembretes desligados neste aparelho.");render();}
+function disablePush(){const id=pushOn();if(id&&MODE==="fb")save("avisos",id,Object.assign({},(S.avisos||{})[id]||{},{ativo:false,desligado:true}));LS.set("pd-push-"+ME,null);toast("Lembretes desligados neste aparelho.");render();}
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent),isStandalone=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone;
 function lembretesCard(){
   if(MODE==="db")return `<section class="card stack"><h3>Lembretes</h3><p class="small muted">Os lembretes funcionam no site do app (crm.huven.com.br/desafioemdupla), não dentro do Claude.</p></section>`;

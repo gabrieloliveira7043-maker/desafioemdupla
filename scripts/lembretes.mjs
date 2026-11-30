@@ -78,6 +78,18 @@ function events(cfg, d, doc, goal, from, to) {
 }
 
 const now = spNow(), nowMs = Date.now();
+// Correção única: religa aparelhos do espaço fixo que uma versão anterior desta junção desligou por engano
+// (desligados sem motivo e cadastrados antes de 30/11/2026 05:00 UTC; quem desliga pelo app fica com "desligado")
+{
+  const fx = await db.collection("duplas").doc("dupla-qbrt-hjcf-89fy").collection("avisos").get();
+  for (const d of fx.docs) {
+    const x = d.data();
+    if (x.token && x.ativo === false && !x.motivo && !x.desligado && (x.criado || 0) < Date.parse("2026-11-30T05:00:00Z")) {
+      await d.ref.update({ ativo: true }); console.log("aparelho religado:", x.pessoa);
+    }
+  }
+}
+
 const avisos = await db.collectionGroup("avisos").get();
 const duplas = new Map();
 avisos.forEach(doc => {
@@ -100,11 +112,17 @@ for (const [code, info] of [...duplas]) {
     for (const d of snap.docs) {
       if (d.id === "_servidor") continue;
       const alvo = para.collection(col).doc(d.id);
-      if (col === "avisos") { await alvo.set(d.data()); if (d.data().ativo) await d.ref.update({ ativo: false }); copiados++; continue; }
+      if (col === "avisos") {
+        // só aparelhos ainda ativos, e sem sobrescrever o que já está no espaço fixo
+        if (!d.data().ativo) continue;
+        if (!(await alvo.get()).exists) { await alvo.set(d.data()); copiados++; }
+        await d.ref.update({ ativo: false, motivo: "movido" });
+        continue;
+      }
       if (!(await alvo.get()).exists) { await alvo.set(d.data()); copiados++; }
     }
   }
-  console.log(`juntado ${code.slice(0, 10)}… → espaço fixo: ${copiados} documentos`);
+  if (copiados) console.log(`juntado ${code.slice(0, 10)}… → espaço fixo: ${copiados} documentos`);
   if (!duplas.has(FIXA)) duplas.set(FIXA, { tokens: [], state: null });
   duplas.get(FIXA).tokens.push(...info.tokens);
   duplas.delete(code);
@@ -112,7 +130,31 @@ for (const [code, info] of [...duplas]) {
 
 let sent = 0;
 // Modo teste (disparo manual): manda um aviso para todos os aparelhos ativos e termina
-if (process.env.TESTE === "true") {
+const TIPO = process.env.TESTE || "";
+if (TIPO.startsWith("agua")) {
+  // Teste da água: manda um lembrete de água real (com a quantidade calculada) e deixa a pergunta pronta no app
+  const so = TIPO.split(":")[1] || "";
+  for (const [code, info] of duplas) {
+    const base = db.collection("duplas").doc(code);
+    const conc = ((await base.collection("progresso").doc("geral").get()).data() || {}).concluidos || {};
+    let d = 1; while (d < 63 && conc[d]) d++;
+    for (const pessoa of [...new Set(info.tokens.map(t => t.pessoa))].filter(p => !so || p === so)) {
+      const prof = (await base.collection("perfil").doc(pessoa).get()).data() || {};
+      const cfg = { ...DEF, ...(prof.lembretes || {}) }, goal = prof.aguaMeta || 4000;
+      const w = ((await base.collection("dias").doc(`d${d}-${pessoa}`).get()).data() || {}).w || 0;
+      const a = hm(cfg.aguaInicio), b = hm(cfg.aguaFim), step = Math.max(15, +cfg.aguaCada || 60);
+      const rest = Math.max(1, Math.floor((b - Math.max(a, now.min)) / step) + 1), falta = Math.max(50, goal - w);
+      const ml = Math.min(falta, Math.max(50, Math.ceil(falta / rest / 50) * 50));
+      const ev = { tag: "agua", title: `Beba ${ml} ml de água agora`, body: `Faltam ${L(goal - w)} L para a meta de ${L(goal)} L. Você já tomou ${L(w)} L hoje.` };
+      await base.collection("avisos").doc("agua-" + pessoa).set({ t: nowMs, ml, d, respondido: false, teste: true });
+      for (const t of info.tokens.filter(t => t.pessoa === pessoa)) { const r = await sendPush(t.token, ev); if (r.ok) sent++; else console.warn("falha no envio:", r.erro); }
+      console.log(`TESTE ÁGUA · ${pessoa} · dia ${d} · beba ${ml} ml`);
+    }
+  }
+  console.log(`TESTE ÁGUA · enviados: ${sent}`);
+  process.exit(0);
+}
+if (TIPO === "true" || TIPO === "simples") {
   let n = 0;
   for (const [code, info] of duplas) {
     const b = db.collection("duplas").doc(code);
@@ -148,7 +190,7 @@ for (const [code, info] of duplas) {
       for (const ev of evs) for (const t of toks) {
         const r = await sendPush(t.token, ev);
         if (r.ok) sent++;
-        else { console.warn("falha no envio:", r.erro); if (r.dead) await base.collection("avisos").doc(t.id).update({ ativo: false }).catch(() => {}); }
+        else { console.warn("falha no envio:", r.erro); if (r.dead) await base.collection("avisos").doc(t.id).update({ ativo: false, motivo: "morto" }).catch(() => {}); }
       }
     }
   }

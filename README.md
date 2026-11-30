@@ -13,8 +13,8 @@ Site: https://gabrieloliveira7043-maker.github.io/desafioemdupla/
 
 ## Sincronização (Firebase)
 
-Projeto Firebase `desafio-em-dupla` (Firestore + login anônimo). Cada dupla usa um código
-(`dupla-xxxx-xxxx-xxxx`); os dados ficam em `duplas/<código>/...`. Sem o código, o app salva só no aparelho.
+Projeto Firebase `desafio-em-dupla` (Firestore + login anônimo). O app usa um espaço fixo da dupla
+(`duplas/<id fixo>/...`): quem abre o site já entra sincronizado. Sem internet, salva no aparelho.
 
 ## Lembretes
 

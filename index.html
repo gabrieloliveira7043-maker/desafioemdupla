@@ -510,8 +510,9 @@ const FB_CFG={apiKey:"AIzaSyAxMZ6maW4VX9mXDWLnbVz2W9cLckclxT0",authDomain:"desaf
 const VAPID="BNfMBZ38yswwoVb2Km_7N3cGhLrXWYwC_ncoNRxpN86Ih3lsMFCz0q3Ogm91-4SmbcqNGtI7iWzfcTfrgzO1pvs";
 const FBV="10.14.1", FBBASE="https://www.gstatic.com/firebasejs/"+FBV+"/";
 let FB=null;
-function readCodigo(){let c=null;try{const u=new URL(location.href);c=u.searchParams.get("codigo");if(c){u.searchParams.delete("codigo");history.replaceState(null,"",u.pathname+u.search+u.hash);}}catch(e){}
-  c=(c||LS.get("pd-codigo",""))||"";c=String(c).trim().toLowerCase().replace(/[^a-z0-9-]/g,"");if(c.length>=12){LS.set("pd-codigo",c);LS.set("pd-sozinho",false);return c;}return null;}
+/* Espaço fixo da Letícia e do Gabriel na nuvem: quem abre o site já entra sincronizado, sem código. */
+const DUPLA_FIXA="dupla-qbrt-hjcf-89fy";
+function readCodigo(){try{const u=new URL(location.href);if(u.searchParams.has("codigo")){u.searchParams.delete("codigo");history.replaceState(null,"",u.pathname+u.search+u.hash);}}catch(e){}return DUPLA_FIXA;}
 function novoCodigo(){const a="abcdefghjkmnpqrstuvwxyz23456789";const r=new Uint32Array(12);crypto.getRandomValues(r);const s=[...r].map(x=>a[x%a.length]).join("");return "dupla-"+s.slice(0,4)+"-"+s.slice(4,8)+"-"+s.slice(8,12);}
 const inviteLink=c=>location.origin+location.pathname+"?codigo="+encodeURIComponent(c);
 async function initFirebase(code){
@@ -708,10 +709,8 @@ function lembretesCard(){
 }
 function syncCard(){
   if(MODE==="db")return "";
-  if(MODE==="fb")return `<section class="card stack"><h3>Dupla sincronizada</h3><p class="small muted">Tudo o que um marca aparece no celular do outro. Para entrar em outro aparelho, use o mesmo código ou o link.</p>
-   <div class="row"><code style="font-size:15px;font-weight:700;padding:8px 12px;background:var(--surface2);border-radius:10px;user-select:all">${esc(FB.code)}</code><button class="btn" data-copy="${esc(inviteLink(FB.code))}">Copiar link de convite</button></div>
-   <details class="orient"><summary>Sair desta dupla neste aparelho</summary><p>Os dados continuam na nuvem. Este aparelho passa a salvar só localmente.</p><button class="btn ghost" data-leave="1">Sair da dupla</button></details></section>`;
-  return `<section class="card stack"><h3>Sincronizar com a dupla</h3><p class="small muted">Hoje este aparelho salva só localmente. Crie um código da dupla (ou use o que o outro criou) para os dois verem tudo junto.</p>${setupButtons()}</section>`;
+  if(MODE==="fb")return `<section class="card stack"><h3>Sincronizado</h3><p class="small muted">Tudo o que um marca aparece na hora no celular e no PC do outro. Para usar em outro aparelho, é só abrir este mesmo site.</p></section>`;
+  return `<section class="card stack"><h3>Sem conexão com a nuvem</h3><p class="small muted">Agora este aparelho está salvando só aqui. Quando a internet voltar, abra o app de novo para sincronizar.</p></section>`;
 }
 const setupButtons=()=>`<div class="row"><button class="btn primary" data-newcode="1">Criar código da dupla</button></div>
   <div class="row" style="align-items:flex-end"><label class="field" for="joincode" style="flex:1;min-width:200px">Já tenho um código<input id="joincode" type="text" autocomplete="off" autocapitalize="off" placeholder="dupla-xxxx-xxxx-xxxx"></label><button class="btn" data-join="1">Entrar</button></div>`;

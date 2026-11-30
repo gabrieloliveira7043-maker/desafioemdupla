@@ -64,7 +64,7 @@ function events(cfg, d, doc, goal, from, to) {
     if (hit != null) {
       // Quanto beber agora: o que falta dividido pelos avisos que ainda restam hoje (contando este), em múltiplos de 50 ml
       const falta = goal - w, rest = Math.floor((b - hit) / step) + 1, ml = Math.min(falta, Math.max(50, Math.ceil(falta / rest / 50) * 50));
-      out.push({ tag: "agua", title: `Beba ${ml} ml de água agora`, body: `Faltam ${L(falta)} L para a meta de ${L(goal)} L. Você já tomou ${L(w)} L hoje.` });
+      out.push({ tag: "agua", ml, d, title: `Beba ${ml} ml de água agora`, body: `Faltam ${L(falta)} L para a meta de ${L(goal)} L. Você já tomou ${L(w)} L hoje.` });
     }
   }
   if (cfg.on.preparo && inW(hm(cfg.preparo))) {
@@ -142,6 +142,9 @@ for (const [code, info] of duplas) {
       const day = await base.collection("dias").doc(`d${d}-${pessoa}`).get();
       const evs = events(cfg, d, day.data() || {}, prof.aguaMeta || 4000, from, now.min);
       const toks = info.tokens.filter(t => t.pessoa === pessoa);
+      // Guarda o lembrete de água para o app perguntar "Você bebeu X ml?" quando a pessoa abrir
+      const ag = evs.find(e => e.tag === "agua");
+      if (ag) await base.collection("avisos").doc("agua-" + pessoa).set({ t: nowMs, ml: ag.ml, d: ag.d, respondido: false });
       for (const ev of evs) for (const t of toks) {
         const r = await sendPush(t.token, ev);
         if (r.ok) sent++;

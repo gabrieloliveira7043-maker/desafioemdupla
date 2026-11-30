@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
-<script>window.APP_VER="59e77caf64f7"</script>
+<script>window.APP_VER="a228a9188876"</script>
 </head>
 <body>
 <title>Protocolo em Dupla</title>
@@ -86,6 +86,10 @@ nav.bottom button[aria-current="page"]{color:var(--primary);background:var(--pri
 .slot.done .chk{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
 .slot .chk svg{width:16px;height:16px}
 .slot .who{display:flex;gap:4px;flex:none}
+.wq-back{position:fixed;inset:0;background:rgba(15,40,25,.45);display:flex;align-items:flex-end;justify-content:center;z-index:60;padding:16px}
+.wq{width:100%;max-width:460px;margin-bottom:calc(env(safe-area-inset-bottom,0px) + 8px);box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.wq .btn{width:100%}.wq .row .btn{width:auto;flex:1}
+@media(min-width:700px){.wq-back{align-items:center}}
 .unpick{border:1px solid var(--line);background:#fff;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;min-height:32px}
 .unpick:hover{border-color:#b42318;color:#b42318}
 .av{width:24px;height:24px;border-radius:50%;font-size:11px;font-weight:700;display:grid;place-items:center;background:var(--surface2);color:var(--muted);border:1.5px solid var(--line)}
@@ -657,7 +661,7 @@ function dueEvents(p,fromMin,toMin){
       :{tag:"ref-"+s,title:SLOTN[s]+" · dia "+d,body:"Sugestão de hoje: "+sug+". Toque para ver as opções e marcar."});}});
   if(cfg.on.agua&&w<goal){const a=hm(cfg.aguaInicio),b=hm(cfg.aguaFim),step=Math.max(15,+cfg.aguaCada||60);let hit=null;for(let t=a;t!=null&&b!=null&&t<=b;t+=step)if(inW(t))hit=t;
     if(hit!=null){const falta=goal-w,rest=Math.floor((b-hit)/step)+1,ml=Math.max(50,Math.ceil(falta/rest/50)*50),L=x=>(x/1000).toLocaleString("pt-BR",{maximumFractionDigits:2});
-      out.push({tag:"agua",title:"Beba "+Math.min(ml,falta)+" ml de água agora",body:"Faltam "+L(falta)+" L para a meta de "+L(goal)+" L. Você já tomou "+L(w)+" L hoje."});}}
+      out.push({tag:"agua",ml:Math.min(ml,falta),d,title:"Beba "+Math.min(ml,falta)+" ml de água agora",body:"Faltam "+L(falta)+" L para a meta de "+L(goal)+" L. Você já tomou "+L(w)+" L hoje."});}}
   if(cfg.on.preparo&&inW(hm(cfg.preparo))){const wk=weekOf(d),r=(d-1)%7;
     if(d===1)out.push({tag:"prep",title:"Preparo 1 da semana 1",body:"Separe e cozinhe as bases dos dias 1 a 3. A lista está em Lista → Por semana."});
     if(d%7===0&&d<63)out.push({tag:"prep",title:"Amanhã começa a semana "+(wk+1),body:"Faça o Preparo 1 hoje: "+PREP[wk][0]+"."});
@@ -677,7 +681,7 @@ function localTick(){
   if(MODE==="fb"&&pushOn()&&serverAlive())return; // o servidor já manda
   const now=spNow(),key="pd-tick-"+ME,last=LS.get(key,null);let from=now.min-1;
   if(last&&last.date===now.date)from=Math.max(last.min,now.min-20);
-  if(now.min>from)dueEvents(ME,from,now.min).forEach(notify);
+  if(now.min>from)dueEvents(ME,from,now.min).forEach(ev=>{notify(ev);if(ev.tag==="agua")save("avisos","agua-"+ME,{t:Date.now(),ml:ev.ml,d:ev.d,respondido:false});});
   LS.set(key,now);
 }
 async function enablePush(){
@@ -737,8 +741,31 @@ function render(){
   if(!ME){v.innerHTML=`<div class="card stack"><h2>Entrar</h2><p class="muted">Escolha quem é você. Os dados são os mesmos em qualquer celular ou computador: é só escolher seu nome uma vez em cada aparelho. Dá para trocar a qualquer momento no topo.</p><div class="row"><button class="btn primary" data-me="gabriel">Entrar como Gabriel</button><button class="btn primary" data-me="leticia">Entrar como Letícia</button></div></div>`;bind();return;}
   if(MODE==="setup"){v.innerHTML=`<div class="card stack"><h2>Salvar junto com a dupla</h2><p class="muted">Com um código da dupla, os checks, a água, os pesos e as fotos aparecem no celular dos dois. Um de vocês cria o código e manda o link para o outro.</p>${setupButtons()}<button class="more" data-solo="1">Usar só neste aparelho por enquanto</button></div>`;bind();return;}
   ({hoje:vHoje,dias:vDias,compras:vCompras,receitas:vReceitas,progresso:vProgresso})[ROUTE](v);
+  v.insertAdjacentHTML("beforeend",aguaPerguntaHtml());
   bind();
 }
+
+/* Pergunta da água: depois de um lembrete de água, o app pergunta se a pessoa bebeu a quantidade pedida */
+let WQ="ask";
+function aguaPendente(){const a=S.avisos&&S.avisos["agua-"+ME];if(!a||a.respondido||!a.ml)return null;
+  if(Date.now()-(a.t||0)>3*3600000||a.d!==currentDay())return null;return a;}
+function aguaPerguntaHtml(){const a=aguaPendente();if(!a)return "";
+  const L=x=>(x/1000).toLocaleString("pt-BR",{maximumFractionDigits:2}),w=dayDoc(a.d,ME).w||0,goal=goalOf(ME);
+  let body;
+  if(WQ==="ask")body=`<h2 id="wq-t">Você bebeu ${a.ml} ml de água?</h2><p class="muted small">Foi o que o lembrete das ${esc(new Date(a.t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}))} pediu. Hoje você está em ${L(w)} de ${L(goal)} L.</p>
+    <div class="row"><button class="btn primary" data-wq="sim">Sim, bebi</button><button class="btn" data-wq="nao">Não</button></div>`;
+  else if(WQ==="nao")body=`<h2 id="wq-t">Tudo bem. O que aconteceu?</h2>
+    <div class="stack" style="gap:8px"><button class="btn" data-wq="nada">Não bebi nenhuma água</button><button class="btn" data-wq="outra">Bebi outra quantidade</button><button class="more" data-wq="voltar">Voltar</button></div>`;
+  else body=`<h2 id="wq-t">Quanto você bebeu?</h2>
+    <div class="wbtns">${[100,150,200,250,400,500].map(n=>`<button data-wqml="${n}">${n} ml</button>`).join("")}</div>
+    <div class="row" style="align-items:flex-end"><label class="field" for="wq-ml" style="flex:1;min-width:140px">Outro valor (ml)<input id="wq-ml" type="number" inputmode="numeric" min="10" max="3000" step="10" placeholder="ex.: 180"></label><button class="btn primary" data-wq="ok">Registrar</button></div>
+    <button class="more" data-wq="nao">Voltar</button>`;
+  return `<div class="wq-back" role="dialog" aria-modal="true" aria-labelledby="wq-t"><div class="card stack wq">${body}</div></div>`;}
+function aguaResponder(ml,resp){const a=aguaPendente();if(!a)return;
+  if(ml>0){const key="d"+a.d+"-"+ME,doc=JSON.parse(JSON.stringify(dayDoc(a.d,ME)));doc.m=doc.m||{};const before=doc.w||0;doc.w=before+ml;save("dias",key,doc);
+    if(before<goalOf(ME)&&doc.w>=goalOf(ME))toast("Meta de água batida!");else toast("+"+ml+" ml registrados.");}
+  else toast("Sem problema. Beba um copo assim que puder.");
+  save("avisos","agua-"+ME,Object.assign({},a,{respondido:true,resposta:resp,bebeu:ml,em:Date.now()}));WQ="ask";render();}
 
 function vHoje(v){
   const cur=currentDay(),d=VIEW_DAY||cur,ph=phaseOf(d),f=ph.n,dd=D[d-1],slots=slotsFor(f),mdoc=dayDoc(d,ME);
@@ -932,6 +959,11 @@ function bind(){
     save("dias",key,doc);render();
     if(doc.m[s]){const st=personDayStats(+d,ME);if(st.full)toast("Todas as refeições do dia feitas!");}
   });
+  document.querySelectorAll("[data-wq]").forEach(b=>b.onclick=()=>{const k=b.dataset.wq,a=aguaPendente();if(!a)return;
+    if(k==="sim")aguaResponder(a.ml,"sim");else if(k==="nada")aguaResponder(0,"nada");
+    else if(k==="ok"){const v=Math.round(+document.getElementById("wq-ml").value);if(!(v>=10&&v<=3000)){toast("Digite entre 10 e 3000 ml.");return;}aguaResponder(v,"outra");}
+    else{WQ=k==="voltar"?"ask":k;render();}});
+  document.querySelectorAll("[data-wqml]").forEach(b=>b.onclick=()=>aguaResponder(+b.dataset.wqml,"outra"));
   document.querySelectorAll("[data-unpick]").forEach(b=>b.onclick=e=>{e.stopPropagation();
     const [s,d]=b.dataset.unpick.split("|");const doc=JSON.parse(JSON.stringify(dayDoc(+d,ME)));doc.m=doc.m||{};delete doc.m[s];OPEN[d+s]=true;
     save("dias","d"+d+"-"+ME,doc);render();toast(SLOT_NAME(s)+" desmarcado.");});

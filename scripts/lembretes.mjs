@@ -178,6 +178,31 @@ if (TIPO.startsWith("agua")) {
   console.log(`TESTE ÁGUA · enviados: ${sent}`);
   process.exit(0);
 }
+if (TIPO === "atrasados") {
+  // Reenvia os avisos de hoje que deveriam ter saído até agora e que ainda não foram feitos (refeição desmarcada etc.).
+  // Água vai uma vez só, com a quantidade do último horário que passou.
+  for (const [code, info] of duplas) {
+    const base = db.collection("duplas").doc(code);
+    const [prog, perf] = await Promise.all([base.collection("progresso").doc("geral").get(), base.collection("perfil").get()]);
+    const conc = (prog.data() || {}).concluidos || {}; let d = 1; while (d < 63 && conc[d]) d++;
+    const perfil = {}; perf.forEach(p => { perfil[p.id] = p.data(); });
+    for (const pessoa of [...new Set(info.tokens.map(t => t.pessoa))]) {
+      const prof = perfil[pessoa] || {}, c = prof.lembretes || {};
+      const cfg = { ...DEF, ...c, on: { ...DEF.on, ...(c.on || {}) } };
+      const day = await base.collection("dias").doc(`d${d}-${pessoa}`).get();
+      const evs = events(cfg, d, day.data() || {}, prof.aguaMeta || 4000, -1, now.min);
+      const ag = evs.find(e => e.tag === "agua");
+      if (ag) await base.collection("avisos").doc("agua-" + pessoa).set({ t: nowMs, ml: ag.ml, d: ag.d, respondido: false });
+      await guardaEtapas(base, pessoa, d, evs);
+      for (const ev of evs) for (const t of info.tokens.filter(t => t.pessoa === pessoa)) {
+        const r = await sendPush(t.token, ev); if (r.ok) sent++; else console.warn("falha no envio:", r.erro);
+      }
+      console.log(`ATRASADOS · ${pessoa} · dia ${d} · ${evs.map(e => e.title).join(" | ") || "nada pendente"}`);
+    }
+  }
+  console.log(`ATRASADOS · enviados: ${sent}`);
+  process.exit(0);
+}
 if (TIPO === "true" || TIPO === "simples") {
   let n = 0;
   for (const [code, info] of duplas) {

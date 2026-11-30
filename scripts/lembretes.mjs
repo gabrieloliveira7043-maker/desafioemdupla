@@ -88,6 +88,11 @@ let sent = 0;
 // Modo teste (disparo manual): manda um aviso para todos os aparelhos ativos e termina
 if (process.env.TESTE === "true") {
   let n = 0;
+  for (const [code, info] of duplas) {
+    const b = db.collection("duplas").doc(code);
+    const [dias, perf] = await Promise.all([b.collection("dias").get(), b.collection("perfil").get()]);
+    console.log(`dupla ${code.slice(0, 10)}… · dias marcados: ${dias.size} · perfis: ${perf.docs.map(d => d.id).join(",") || "-"} · aparelhos: ${info.tokens.map(t => t.pessoa).join(",") || "-"}`);
+  }
   for (const [code, info] of duplas) for (const t of info.tokens) {
     n++;
     const r = await sendPush(t.token, { tag: "teste", title: "Teste de notificação ✅", body: `Está funcionando! Os lembretes vão chegar aqui (${t.pessoa}).` });

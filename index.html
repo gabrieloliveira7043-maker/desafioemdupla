@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
-<script>window.APP_VER="0ae396cbd59e"</script>
+<script>window.APP_VER="4b51c8118de0"</script>
 </head>
 <body>
 <title>Protocolo em Dupla</title>
@@ -143,6 +143,16 @@ details.orient summary{cursor:pointer;font-weight:600;color:var(--ink)}
 .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ph span.lbl{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;border-radius:6px;padding:1px 6px;font-weight:600;z-index:1}
 .ph input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.ph-set{display:flex;flex-direction:column;gap:6px}
+.ph-set h4{margin:0;font-size:13px;color:var(--muted);font-weight:700}
+button.ph{padding:0;font:inherit;border-style:solid}
+.pv-back{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:70;display:flex;flex-direction:column}
+.pv-top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;color:#fff;font-weight:600}
+.pv-top button,.pv-nav{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:10px;min-height:44px;padding:0 14px;font:inherit;font-weight:600;cursor:pointer}
+.pv-img{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;padding:0 8px 16px}
+.pv-img img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.pv-nav{position:absolute;top:50%;transform:translateY(-50%);min-width:44px;font-size:22px}
+.pv-nav.prev{left:8px}.pv-nav.next{right:8px}
 .ph.busy::after{content:"Enviando…";position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff;font-weight:600}
 .badges-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .badge{border-radius:14px;padding:12px;background:var(--surface2);display:flex;gap:10px;align-items:center;opacity:.55}
@@ -550,7 +560,7 @@ async function migrateLocal(){
     if(loc.progresso&&Object.keys(loc.progresso.concluidos||{}).length)w.push(fs.setDoc(fs.doc(db,"duplas",code,"progresso","geral"),loc.progresso));
     if(loc.compras&&Object.keys(loc.compras).length)w.push(fs.setDoc(fs.doc(db,"duplas",code,"compras","lista"),loc.compras));
     for(const [p,prof] of Object.entries(loc.perfil||{})){const pr=JSON.parse(JSON.stringify(prof));
-      for(const [k,ref] of Object.entries(pr.fotos||{})){const s=String(ref);if(s.startsWith("idb:")){const b=await IDB.get(s.slice(4)).catch(()=>null);if(b){const key=p+"-"+k2(k)+"-"+Date.now();const du=await blobToDataURL(await shrink(b,1000,.8));w.push(fs.setDoc(fs.doc(db,"duplas",code,"fotos",key),{data:du,t:Date.now()}));pr.fotos[k]="fs:"+key;}else delete pr.fotos[k];}}
+      for(const k of Object.keys(pr.fotos||{})){const out=[];let i=0;for(const ref of fotosDe(pr,k)){const s=String(ref);if(!s.startsWith("idb:")){out.push(ref);continue;}const b=await IDB.get(s.slice(4)).catch(()=>null);if(b){const key=p+"-"+k2(k)+"-"+Date.now()+"-"+(i++);const du=await blobToDataURL(await shrink(b,1000,.8));w.push(fs.setDoc(fs.doc(db,"duplas",code,"fotos",key),{data:du,t:Date.now()}));out.push("fs:"+key);}}pr.fotos[k]=out;}
       w.push(fs.setDoc(fs.doc(db,"duplas",code,"perfil",p),pr));}
     await Promise.all(w);toast("Dados deste aparelho enviados para a dupla.");
   }
@@ -578,6 +588,29 @@ const IDB={db:null,open(){if(this.db)return Promise.resolve(this.db);return new 
   async put(k,blob){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction("f","readwrite");t.objectStore("f").put(blob,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);});},
   async get(k){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction("f","readonly");const q=t.objectStore("f").get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error);});}};
 const PHOTO_URL={},PHOTO_LOADING={};
+// Visualizador de fotos em tela cheia: setas ou deslizar para trocar, Esc ou Fechar para sair
+function openViewer(p,k,i){
+  document.querySelector(".pv-back")?.remove();
+  const nome=(PEOPLE.find(x=>x.id===p)||{}).nome||"",lbl=(PHOTO_SLOTS.find(x=>x[0]===k)||["",""])[1];
+  const back=document.createElement("div");back.className="pv-back";back.setAttribute("role","dialog");back.setAttribute("aria-modal","true");back.setAttribute("aria-label","Foto "+lbl+" de "+nome);
+  const prevFocus=document.activeElement;let x0=null;
+  const close=()=>{back.remove();document.removeEventListener("keydown",key);if(prevFocus&&prevFocus.isConnected&&prevFocus.focus)prevFocus.focus();};
+  const draw=()=>{const refs=fotosDe(S.perfil[p],k);if(!refs.length){close();return;}i=Math.max(0,Math.min(i,refs.length-1));const src=photoSrc(refs[i]);
+    back.innerHTML=`<div class="pv-top"><span>${esc(lbl)} · ${esc(nome)}${refs.length>1?` · ${i+1} de ${refs.length}`:""}</span><span class="row" style="gap:8px"><button type="button" data-pvdel>Apagar</button><button type="button" data-pvclose>Fechar</button></span></div>
+      <div class="pv-img">${src?`<img src="${esc(src)}" alt="Foto ${i+1} de ${esc(lbl)} de ${esc(nome)}">`:`<span style="color:#fff">Carregando…</span>`}${refs.length>1?`<button type="button" class="pv-nav prev" data-pvgo="-1" aria-label="Foto anterior">‹</button><button type="button" class="pv-nav next" data-pvgo="1" aria-label="Próxima foto">›</button>`:""}</div>`;
+    back.querySelector("[data-pvclose]").onclick=close;
+    back.querySelectorAll("[data-pvgo]").forEach(b=>b.onclick=()=>go(+b.dataset.pvgo));
+    back.querySelector("[data-pvdel]").onclick=()=>{if(!confirm("Apagar esta foto de "+lbl+"?"))return;const prof=JSON.parse(JSON.stringify(S.perfil[p]||{}));const arr=fotosDe(prof,k);arr.splice(i,1);prof.fotos=prof.fotos||{};prof.fotos[k]=arr;save("perfil",p,prof);toast("Foto apagada.");render();draw();};
+    back.querySelector("[data-pvclose]").focus();};
+  const go=d=>{const n=fotosDe(S.perfil[p],k).length;if(n<2)return;i=(i+d+n)%n;draw();};
+  const key=e=>{if(e.key==="Escape")close();else if(e.key==="ArrowLeft")go(-1);else if(e.key==="ArrowRight")go(1);};
+  back.addEventListener("touchstart",e=>{x0=e.touches[0].clientX;},{passive:true});
+  back.addEventListener("touchend",e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>50)go(dx<0?1:-1);});
+  back.addEventListener("click",e=>{if(e.target===back||e.target.classList.contains("pv-img"))close();});
+  document.addEventListener("keydown",key);document.body.appendChild(back);draw();
+}
+// Cada etapa guarda uma lista de fotos (versões antigas guardavam uma só, em texto)
+const fotosDe=(prof,k)=>{const v=prof&&prof.fotos&&prof.fotos[k];return Array.isArray(v)?v.filter(Boolean):v?[v]:[];};
 function photoSrc(ref){if(!ref)return null;ref=String(ref);
   if(ref.startsWith("data:"))return ref;
   if(ref.startsWith("fs:")){const f=S.fotos&&S.fotos[ref.slice(3)];return f&&f.data?f.data:null;}
@@ -586,7 +619,7 @@ function photoSrc(ref){if(!ref)return null;ref=String(ref);
   return "/_blob/"+ref;}
 const blobToDataURL=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b);});
 async function exportBackup(){
-  const fotos={};for(const p of Object.values(S.perfil||{}))for(const ref of Object.values((p&&p.fotos)||{})){const s=String(ref);if(s.startsWith("idb:")){const b=await IDB.get(s.slice(4)).catch(()=>null);if(b)fotos[s.slice(4)]=await blobToDataURL(b);}}
+  const fotos={};for(const p of Object.values(S.perfil||{}))for(const ref of Object.keys((p&&p.fotos)||{}).flatMap(k=>fotosDe(p,k))){const s=String(ref);if(s.startsWith("idb:")){const b=await IDB.get(s.slice(4)).catch(()=>null);if(b)fotos[s.slice(4)]=await blobToDataURL(b);}}
   const data=JSON.stringify({app:"protocolo-dupla",versao:1,salvoEm:new Date().toISOString(),estado:S,fotos});
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download="protocolo-dupla-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
   toast("Backup baixado.");}
@@ -943,7 +976,7 @@ const PHOTO_SLOTS=[["antes","Antes"],["f1","Fim fase 1"],["f2","Fim fase 2"],["f
 function badgesFor(p){
   const st=personStats(p),dn=done(),prof=S.perfil[p]||{};
   const phaseDone=ph=>{for(let d=ph.dias[0];d<=ph.dias[1];d++)if(!dn[d])return false;return true;};
-  const list=[["Primeiro passo","Concluir o dia 1",!!dn[1],ICON.trophy],["Ponto de partida","Peso inicial e foto de antes",!!(prof.pesoInicial&&prof.fotos&&prof.fotos.antes),ICON.camera]];
+  const list=[["Primeiro passo","Concluir o dia 1",!!dn[1],ICON.trophy],["Ponto de partida","Peso inicial e foto de antes",!!(prof.pesoInicial&&fotosDe(prof,"antes").length),ICON.camera]];
   PH.forEach(ph=>list.push(["Fase "+ph.n+" concluída",ph.nome,phaseDone(ph),ICON.trophy]));
   list.push(["Semana impecável","7 dias seguidos com todas as refeições",st.best>=7,ICON.flame],["Hidratado","7 dias batendo a meta de água",st.wDays>=7,ICON.drop],["100 litros","100 L de água no protocolo",st.wTotal>=100000,ICON.drop],["30 dias perfeitos","30 dias com todas as refeições",st.perfect>=30,ICON.flame],["Protocolo completo","Os 63 dias concluídos",Object.keys(dn).length>=63,ICON.trophy]);
   return {st,list};
@@ -964,8 +997,8 @@ function vProgresso(v){
       <div class="stat"><b class="num">${st.perfect}</b><small>dias perfeitos</small></div><div class="stat"><b class="num">${(st.wTotal/1000).toLocaleString("pt-BR",{maximumFractionDigits:1})}</b><small>litros de água</small></div><div class="stat"><b class="num">${st.wDays}</b><small>dias na meta de água</small></div></div>
      ${pesos.length?`<details class="orient"><summary>Histórico de peso (${pesos.length})</summary><ul>${pesos.slice().reverse().map((x,i)=>`<li class="num">${esc(new Date(x.t).toLocaleDateString("pt-BR"))} · dia ${esc(x.d)}: <b>${esc(x.kg.toLocaleString("pt-BR"))} kg</b> <button class="more" data-delw="${p.id}|${x.t}">remover</button></li>`).join("")}</ul></details>`:""}
      <label class="field" for="wg-${p.id}">Meta de água por dia (litros)<input id="wg-${p.id}" type="number" inputmode="decimal" step="0.25" min="1" max="8" value="${goalOf(p.id)/1000}" data-wgoal="${p.id}"></label>
-     <h3 style="margin-top:4px">Fotos</h3><div class="photos">${PHOTO_SLOTS.map(([k,l])=>{const id=prof.fotos&&prof.fotos[k];const src=photoSrc(id);const can=MODE==="local"||MODE==="fb"||!!ASSETS;
-       return `<label class="ph" for="ph-${p.id}-${k}">${src?`<img src="${esc(src)}" alt="Foto ${esc(l)} de ${p.nome}" loading="lazy">`:`${ICON.camera}<span>${can?"Adicionar":"Sem foto"}</span>`}<span class="lbl">${l}</span>${can?`<input id="ph-${p.id}-${k}" type="file" accept="image/*" data-photo="${p.id}|${k}" aria-label="Foto ${esc(l)} de ${p.nome}">`:""}</label>`;}).join("")}</div>
+     <h3 style="margin-top:4px">Fotos</h3><p class="tiny muted" style="margin:0">Toque numa foto para ver em tela cheia. Dá para colocar várias em cada etapa.</p>${PHOTO_SLOTS.map(([k,l])=>{const refs=fotosDe(prof,k);const can=MODE==="local"||MODE==="fb"||!!ASSETS;
+       return `<div class="ph-set"><h4>${l}${refs.length?` · ${refs.length}`:""}</h4><div class="photos">${refs.map((r,i)=>{const src=photoSrc(r);return `<button type="button" class="ph" data-pview="${p.id}|${k}|${i}" aria-label="Ver foto ${i+1} de ${esc(l)} de ${p.nome}">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:`<span>Carregando…</span>`}</button>`;}).join("")}${can?`<label class="ph" for="ph-${p.id}-${k}">${ICON.camera}<span>${refs.length?"Mais fotos":"Adicionar"}</span><input id="ph-${p.id}-${k}" type="file" accept="image/*" multiple data-photo="${p.id}|${k}" aria-label="Adicionar fotos ${esc(l)} de ${p.nome}"></label>`:(refs.length?"":`<div class="ph">${ICON.camera}<span>Sem foto</span></div>`)}</div></div>`;}).join("")}
      <h3 style="margin-top:4px">Conquistas</h3><div class="badges-grid">${list.map(([t,dsc,on,ic])=>`<div class="badge ${on?"on":""}">${ic}<div><b>${esc(t)}</b><small>${esc(dsc)}</small></div></div>`).join("")}</div>
     </section>`;});
   h+=`</div>`+syncCard()+lembretesCard();
@@ -1039,16 +1072,23 @@ function bind(){
     if(!isFinite(v)||v<30||v>300){toast("Digite um peso entre 30 e 300 kg.");inp.focus();return;}
     const prof=JSON.parse(JSON.stringify(S.perfil[p]||{}));prof.pesos=prof.pesos||[];prof.pesos.push({t:Date.now(),d:currentDay(),kg:Math.round(v*10)/10});if(prof.pesoInicial==null)prof.pesoInicial=Math.round(v*10)/10;save("perfil",p,prof);render();toast("Peso registrado.");});
   document.querySelectorAll("[data-delw]").forEach(b=>b.onclick=e=>{e.preventDefault();const [p,t]=b.dataset.delw.split("|");const prof=JSON.parse(JSON.stringify(S.perfil[p]||{}));prof.pesos=(prof.pesos||[]).filter(x=>String(x.t)!==t);save("perfil",p,prof);render();});
+  document.querySelectorAll("[data-pview]").forEach(b=>b.onclick=()=>{const [p,k,i]=b.dataset.pview.split("|");openViewer(p,k,+i);});
   document.querySelectorAll("[data-photo]").forEach(inp=>inp.onchange=async()=>{
-    const [p,k]=inp.dataset.photo.split("|");const file=inp.files&&inp.files[0];if(!file)return;const box=inp.closest(".ph");box.classList.add("busy");
-    try{
-      const blob=await shrink(file,MODE==="fb"?1000:1600,MODE==="fb"?.8:.85);
-      let ref;
-      if(MODE==="fb"){const key=p+"-"+k2(k)+"-"+Date.now();const du=await blobToDataURL(blob);if(du.length>900000)throw {code:"too_large"};save("fotos",key,{data:du,t:Date.now()});ref="fs:"+key;}
-      else if(MODE==="local"){const key=p+"-"+k2(k)+"-"+Date.now();await IDB.put(key,blob);ref="idb:"+key;}
-      else{const up=await ASSETS.upload(blob,{type:"image/jpeg"});ref=up.id;}
-      const prof=JSON.parse(JSON.stringify(S.perfil[p]||{}));prof.fotos=prof.fotos||{};prof.fotos[k]=ref;save("perfil",p,prof);toast("Foto salva.");render();
-    }catch(e){box.classList.remove("busy");const c=e&&e.code;toast(c==="too_large"?"Foto grande demais. Tente outra.":c==="unsupported_type"?"Formato não aceito. Use JPG ou PNG.":c==="quota_or_state"?"Espaço de fotos cheio.":"Não consegui enviar a foto. Tente de novo.");}
+    const [p,k]=inp.dataset.photo.split("|");const files=[...(inp.files||[])];if(!files.length)return;const box=inp.closest(".ph");box.classList.add("busy");
+    const novos=[];let erro=null;
+    for(const [i,file] of files.entries()){
+      try{
+        const blob=await shrink(file,MODE==="fb"?1000:1600,MODE==="fb"?.8:.85);
+        const key=p+"-"+k2(k)+"-"+Date.now()+"-"+i;
+        if(MODE==="fb"){const du=await blobToDataURL(blob);if(du.length>900000)throw {code:"too_large"};save("fotos",key,{data:du,t:Date.now()});novos.push("fs:"+key);}
+        else if(MODE==="local"){await IDB.put(key,blob);novos.push("idb:"+key);}
+        else{const up=await ASSETS.upload(blob,{type:"image/jpeg"});novos.push(up.id);}
+      }catch(e){erro=e;}
+    }
+    box.classList.remove("busy");
+    if(novos.length){const prof=JSON.parse(JSON.stringify(S.perfil[p]||{}));prof.fotos=prof.fotos||{};prof.fotos[k]=fotosDe(prof,k).concat(novos);save("perfil",p,prof);render();}
+    const c=erro&&erro.code,msg=c==="too_large"?"foto grande demais":c==="unsupported_type"?"formato não aceito (use JPG ou PNG)":c==="quota_or_state"?"espaço de fotos cheio":"não consegui enviar";
+    toast(!erro?(novos.length>1?novos.length+" fotos salvas.":"Foto salva."):novos.length?novos.length+" salvas, "+(files.length-novos.length)+" não ("+msg+").":"Não salvou: "+msg+".");
   });
 }
 const k2=s=>String(s).replace(/[^a-z0-9]/gi,"");

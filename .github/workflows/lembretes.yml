@@ -1,4 +1,7 @@
 name: Lembretes
+# O agendamento do GitHub atrasa horas em repositórios pequenos. Por isso cada rodada normal fica ligada
+# por quase 6 horas checando a cada 5 minutos e, ao terminar, já dispara a próxima. O agendamento abaixo
+# só serve de reserva para religar o ciclo se ele parar.
 on:
   schedule:
     - cron: "*/10 * * * *"
@@ -17,14 +20,17 @@ on:
           - refeicao:gabriel
           - refeicao:leticia
         default: nenhum
-concurrency: lembretes
+concurrency:
+  group: lembretes-${{ (!inputs.teste || inputs.teste == 'nenhum') && 'ciclo' || inputs.teste }}
+  cancel-in-progress: false
 permissions:
   contents: read
   id-token: write
+  actions: write
 jobs:
   enviar:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       # Login no Google Cloud sem chave (Workload Identity Federation), só para este repositório
@@ -36,6 +42,18 @@ jobs:
         with:
           node-version: 20
       - run: npm install --no-save --no-audit --no-fund @google-cloud/firestore@7 google-auth-library@9
-      - run: node scripts/lembretes.mjs
+      - name: Enviar lembretes
         env:
           TESTE: ${{ inputs.teste }}
+        run: |
+          if [ -n "$TESTE" ] && [ "$TESTE" != "nenhum" ]; then node scripts/lembretes.mjs; exit 0; fi
+          fim=$(( $(date +%s) + 340 * 60 ))
+          while [ "$(date +%s)" -lt "$fim" ]; do
+            node scripts/lembretes.mjs || echo "rodada falhou, tento de novo em 5 minutos"
+            sleep $(( 300 - $(date +%s) % 300 + 5 ))
+          done
+      - name: Disparar o próximo ciclo
+        if: always() && (!inputs.teste || inputs.teste == 'nenhum')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run lembretes.yml --ref main -R "$GITHUB_REPOSITORY"

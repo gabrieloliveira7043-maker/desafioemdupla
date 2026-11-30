@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
-<script>window.APP_VER="acb0fb9e60f6"</script>
+<script>window.APP_VER="0ae396cbd59e"</script>
 </head>
 <body>
 <title>Protocolo em Dupla</title>
@@ -650,6 +650,11 @@ let toastT;function toast(t){let el=document.querySelector(".toast");if(!el){el=
    (mesma regra usada pelo servidor de push em scripts/lembretes.mjs)
    ===================================================================== */
 const LEMB_DEF={ritual:"06:30",cafe:"07:30",lmanha:"10:00",almoco:"12:30",ltarde:"16:00",ltarde2:"17:30",jantar:"19:00",ceia:"21:30",aguaInicio:"08:00",aguaFim:"21:00",aguaCada:60,preparo:"19:00",on:{agua:true,refeicoes:true,preparo:true}};
+// Ao mudar o horário de acordar, o resto do dia segue o mesmo espaçamento do padrão (acordar 06:30):
+// café +1h · lanche da manhã +3h30 · almoço +6h · lanche da tarde +9h30 · lanche 2 +11h · jantar +12h30 · ceia +15h
+// água de +1h30 até +14h30 · preparo junto com o jantar
+const HORA_OFFS={ritual:0,cafe:60,lmanha:210,almoco:360,ltarde:570,ltarde2:660,jantar:750,ceia:900,aguaInicio:90,aguaFim:870,preparo:750};
+const horariosDoDia=acordar=>{const a=hm(acordar),o={};for(const k in HORA_OFFS){const m=((a+HORA_OFFS[k])%1440+1440)%1440;o[k]=String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}return o;};
 const lembOf=p=>{const c=(S.perfil[p]&&S.perfil[p].lembretes)||{};return Object.assign({},LEMB_DEF,c,{on:Object.assign({},LEMB_DEF.on,c.on||{})});};
 const hm=s=>{const m=String(s||"").match(/^(\d{1,2}):(\d{2})/);return m?(+m[1])*60+(+m[2]):null;};
 function spNow(){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());const g=t=>parts.find(x=>x.type===t).value;return {date:g("year")+"-"+g("month")+"-"+g("day"),min:(+g("hour"))*60+(+g("minute"))};}
@@ -713,6 +718,7 @@ function lembretesCard(){
    <div class="row">${on?`<button class="btn" data-pushoff="1">Desligar neste aparelho</button><button class="btn ghost" data-pushtest="1">Testar aviso</button>`:`<button class="btn primary" data-pushon="1" ${perm==="unsupported"?"disabled":""}>Ativar lembretes neste aparelho</button>`}</div>
    <div class="row" style="gap:16px">${sw("agua","Água")}${sw("refeicoes","Refeições")}${sw("preparo","Preparo e compras")}</div>
    <div class="stats" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${t("ritual","Ao acordar")}${t("cafe","Café da manhã")}${t("lmanha","Lanche da manhã")}${t("almoco","Almoço")}${t("ltarde","Lanche da tarde")}${t("ltarde2","Lanche 2 (fase 5)")}${t("jantar","Jantar")}${t("ceia","Ceia")}${t("preparo","Preparo")}</div>
+   <p class="tiny muted">Mude o horário de acordar e os outros se ajustam sozinhos no mesmo espaçamento. Depois dá para mexer em cada um.</p>
    <div class="row" style="align-items:flex-end">${t("aguaInicio","Água: das")}${t("aguaFim","até")}<label class="field" for="lb-aguaCada">a cada<select id="lb-aguaCada" data-lemb="aguaCada" style="font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);min-height:44px;background:var(--surface);color:var(--ink)">${[30,45,60,90,120].map(n=>`<option value="${n}" ${+cfg.aguaCada===n?"selected":""}>${n} min</option>`).join("")}</select></label></div>
    <p class="tiny muted">${MODE==="fb"?(serverAlive()?"Servidor de avisos ativo: chegam mesmo com o app fechado.":"Com o app fechado, os avisos dependem do servidor de lembretes do GitHub. Enquanto ele não estiver ligado, chegam com o app aberto ou minimizado."):"Sem a dupla sincronizada, os avisos chegam com o app aberto ou minimizado."}</p></section>`;
 }
@@ -1015,7 +1021,9 @@ function bind(){
   document.querySelectorAll("[data-pushoff]").forEach(b=>b.onclick=()=>disablePush());
   document.querySelectorAll("[data-pushtest]").forEach(b=>b.onclick=()=>notify({tag:"teste",title:"Teste de lembrete",body:"Se você está vendo isto, os avisos funcionam neste aparelho."}));
   const saveLemb=patch=>{const prof=JSON.parse(JSON.stringify(S.perfil[ME]||{}));prof.lembretes=Object.assign({},prof.lembretes||{},patch);save("perfil",ME,prof);};
-  document.querySelectorAll("[data-lemb]").forEach(i=>i.onchange=()=>{const k=i.dataset.lemb;saveLemb({[k]:k==="aguaCada"?+i.value:i.value});toast("Horário salvo.");});
+  document.querySelectorAll("[data-lemb]").forEach(i=>i.onchange=()=>{const k=i.dataset.lemb;
+    if(k==="ritual"&&hm(i.value)!=null){saveLemb(horariosDoDia(i.value));render();toast("Horários do dia ajustados a partir de "+i.value+". Dá para mudar cada um.");return;}
+    saveLemb({[k]:k==="aguaCada"?+i.value:i.value});toast("Horário salvo.");});
   document.querySelectorAll("[data-lembon]").forEach(i=>i.onchange=()=>{const on=Object.assign({},lembOf(ME).on,{[i.dataset.lembon]:i.checked});saveLemb({on});});
   document.querySelectorAll("[data-newcode]").forEach(b=>b.onclick=async()=>{b.disabled=true;const c=novoCodigo();await joinDupla(c);toast("Código criado. Mande o link de convite para a dupla.");go("progresso");});
   document.querySelectorAll("[data-join]").forEach(b=>b.onclick=async()=>{const inp=document.getElementById("joincode");const c=String(inp.value||"").trim().toLowerCase().replace(/[^a-z0-9-]/g,"");if(c.length<12){toast("Código inválido. Ele parece com dupla-xxxx-xxxx-xxxx.");return;}b.disabled=true;await joinDupla(c);toast("Pronto, vocês estão sincronizados.");});

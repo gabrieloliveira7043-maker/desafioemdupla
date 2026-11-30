@@ -4,16 +4,22 @@ on:
     - cron: "*/10 * * * *"
   workflow_dispatch:
 concurrency: lembretes
+permissions:
+  contents: read
+  id-token: write
 jobs:
   enviar:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      # Login no Google Cloud sem chave (Workload Identity Federation), só para este repositório
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/934520468408/locations/global/workloadIdentityPools/github/providers/desafioemdupla
+          service_account: firebase-adminsdk-fbsvc@desafio-em-dupla.iam.gserviceaccount.com
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - run: npm install --no-save --no-audit --no-fund firebase-admin@12
       - run: node scripts/lembretes.mjs
-        env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

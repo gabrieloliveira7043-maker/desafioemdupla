@@ -20,5 +20,5 @@ Projeto Firebase `desafio-em-dupla` (Firestore + login anônimo). O app usa um e
 
 - No app: Progresso → Lembretes → "Ativar lembretes neste aparelho" (celular e PC).
 - Com o app fechado, quem envia é o workflow `.github/workflows/lembretes.yml` (a cada ~10 min),
-  que precisa do secret `FIREBASE_SERVICE_ACCOUNT` (JSON da conta de serviço do Firebase).
+  que entra no Google Cloud sem chave (Workload Identity Federation, pool `github`, só este repositório).
 - No iPhone, o app precisa estar adicionado à Tela de Início para receber notificações.

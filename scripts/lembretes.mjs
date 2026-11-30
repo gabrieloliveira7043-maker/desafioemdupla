@@ -3,9 +3,9 @@
 import { readFileSync } from "node:fs";
 import admin from "firebase-admin";
 
-const SA = process.env.FIREBASE_SERVICE_ACCOUNT;
-if (!SA) { console.log("Sem FIREBASE_SERVICE_ACCOUNT: nada a fazer."); process.exit(0); }
-admin.initializeApp({ credential: admin.credential.cert(JSON.parse(SA)) });
+// Credencial: login sem chave do GitHub (GOOGLE_APPLICATION_CREDENTIALS criado pelo google-github-actions/auth)
+if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) { console.log("Sem credencial do Google: nada a fazer."); process.exit(0); }
+admin.initializeApp({ credential: admin.credential.applicationDefault(), projectId: "desafio-em-dupla" });
 const db = admin.firestore();
 const SITE = process.env.SITE_URL || "https://crm.huven.com.br/desafioemdupla/";
 

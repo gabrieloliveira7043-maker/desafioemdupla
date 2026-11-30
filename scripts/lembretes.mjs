@@ -84,6 +84,28 @@ avisos.forEach(doc => {
   else if (x.ativo && x.token && x.pessoa) duplas.get(code).tokens.push({ id: doc.id, ...x });
 });
 
+// Junta no espaço fixo da dupla os dados gravados por versões antigas do app (código aleatório).
+// Copia só o que ainda não existe no espaço fixo e passa os aparelhos para lá.
+const FIXA = "dupla-qbrt-hjcf-89fy";
+for (const [code, info] of [...duplas]) {
+  if (code === FIXA || code.startsWith("teste-")) continue;
+  const de = db.collection("duplas").doc(code), para = db.collection("duplas").doc(FIXA);
+  let copiados = 0;
+  for (const col of ["dias", "perfil", "progresso", "compras", "fotos", "avisos"]) {
+    const snap = await de.collection(col).get();
+    for (const d of snap.docs) {
+      if (d.id === "_servidor") continue;
+      const alvo = para.collection(col).doc(d.id);
+      if (col === "avisos") { await alvo.set(d.data()); if (d.data().ativo) await d.ref.update({ ativo: false }); copiados++; continue; }
+      if (!(await alvo.get()).exists) { await alvo.set(d.data()); copiados++; }
+    }
+  }
+  console.log(`juntado ${code.slice(0, 10)}… → espaço fixo: ${copiados} documentos`);
+  if (!duplas.has(FIXA)) duplas.set(FIXA, { tokens: [], state: null });
+  duplas.get(FIXA).tokens.push(...info.tokens);
+  duplas.delete(code);
+}
+
 let sent = 0;
 // Modo teste (disparo manual): manda um aviso para todos os aparelhos ativos e termina
 if (process.env.TESTE === "true") {

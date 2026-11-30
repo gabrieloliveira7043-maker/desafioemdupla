@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<script>window.APP_VER="ac24cf061c4a"</script>
 </head>
 <body>
 <title>Protocolo em Dupla</title>
@@ -85,6 +86,8 @@ nav.bottom button[aria-current="page"]{color:var(--primary);background:var(--pri
 .slot.done .chk{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
 .slot .chk svg{width:16px;height:16px}
 .slot .who{display:flex;gap:4px;flex:none}
+.unpick{border:1px solid var(--line);background:#fff;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;min-height:32px}
+.unpick:hover{border-color:#b42318;color:#b42318}
 .av{width:24px;height:24px;border-radius:50%;font-size:11px;font-weight:700;display:grid;place-items:center;background:var(--surface2);color:var(--muted);border:1.5px solid var(--line)}
 .av.on{background:var(--primary-soft);color:var(--primary);border-color:var(--primary)}
 .slot .body{border-top:1px solid var(--line);padding:12px 16px 16px;display:flex;flex-direction:column;gap:10px}
@@ -730,7 +733,7 @@ function render(){
   document.querySelectorAll("nav.bottom button").forEach(b=>{if(b.dataset.go===ROUTE)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
   const cb=document.getElementById("cartbtn");if(ROUTE==="compras")cb.setAttribute("aria-current","page");else cb.removeAttribute("aria-current");
   const v=document.getElementById("view");
-  if(!ME){v.innerHTML=`<div class="card stack"><h2>Quem está usando este aparelho?</h2><p class="muted">O app marca as refeições e a água de quem estiver selecionado. Dá para trocar a qualquer momento no topo.</p><div class="row"><button class="btn primary" data-me="gabriel">Sou o Gabriel</button><button class="btn primary" data-me="leticia">Sou a Letícia</button></div></div>`;bind();return;}
+  if(!ME){v.innerHTML=`<div class="card stack"><h2>Entrar</h2><p class="muted">Escolha quem é você. Os dados são os mesmos em qualquer celular ou computador: é só escolher seu nome uma vez em cada aparelho. Dá para trocar a qualquer momento no topo.</p><div class="row"><button class="btn primary" data-me="gabriel">Entrar como Gabriel</button><button class="btn primary" data-me="leticia">Entrar como Letícia</button></div></div>`;bind();return;}
   if(MODE==="setup"){v.innerHTML=`<div class="card stack"><h2>Salvar junto com a dupla</h2><p class="muted">Com um código da dupla, os checks, a água, os pesos e as fotos aparecem no celular dos dois. Um de vocês cria o código e manda o link para o outro.</p>${setupButtons()}<button class="more" data-solo="1">Usar só neste aparelho por enquanto</button></div>`;bind();return;}
   ({hoje:vHoje,dias:vDias,compras:vCompras,receitas:vReceitas,progresso:vProgresso})[ROUTE](v);
   bind();
@@ -760,7 +763,7 @@ function vHoje(v){
     const sel=mdoc.m&&mdoc.m[s];const sugName=dd.s[s];const key=d+s;const collapsed=OPEN[key]===undefined?!!sel:!OPEN[key];
     h+=`<section class="card slot ${sel?"done":""} ${collapsed?"collapsed":""}"><header data-toggle="${key}" role="button" tabindex="0" aria-expanded="${!collapsed}">
       <div class="t"><span class="chk">${ICON.check}</span><div style="min-width:0"><h3>${SLOT_NAME(s)}${s==="ceia"?' <span class="tiny muted">(opcional)</span>':""}</h3><div class="tiny muted">${sel?"Feito: "+esc(optTitle(slots[s],sel)):"Sugestão: "+esc(sugName)+" · "+(MK[sugName]||0)+" kcal"}</div></div></div>
-      <div class="row" style="gap:8px;flex-wrap:nowrap"><div class="who">${PEOPLE.map(p=>{const dm=dayDoc(d,p.id).m||{};return `<span class="av ${dm[s]?"on":""}" title="${p.nome}">${p.ini}</span>`;}).join("")}</div>${ICON.chev}</div></header>
+      <div class="row" style="gap:8px;flex-wrap:nowrap">${sel?`<button class="unpick" data-unpick="${s}|${d}" aria-label="Desmarcar ${SLOT_NAME(s)}">Desmarcar</button>`:""}<div class="who">${PEOPLE.map(p=>{const dm=dayDoc(d,p.id).m||{};return `<span class="av ${dm[s]?"on":""}" title="${p.nome}">${p.ini}</span>`;}).join("")}</div>${ICON.chev}</div></header>
       <div class="body">${slots[s].map(o=>optHtml(o,s,sel,sugName,d)).join("")}
       ${ORIENT[s]?`<details class="orient"><summary>Orientações do plano</summary><p>${esc(ORIENT[s])}</p></details>`:""}</div></section>`;
   });
@@ -928,6 +931,9 @@ function bind(){
     save("dias",key,doc);render();
     if(doc.m[s]){const st=personDayStats(+d,ME);if(st.full)toast("Todas as refeições do dia feitas!");}
   });
+  document.querySelectorAll("[data-unpick]").forEach(b=>b.onclick=e=>{e.stopPropagation();
+    const [s,d]=b.dataset.unpick.split("|");const doc=JSON.parse(JSON.stringify(dayDoc(+d,ME)));doc.m=doc.m||{};delete doc.m[s];OPEN[d+s]=true;
+    save("dias","d"+d+"-"+ME,doc);render();toast(SLOT_NAME(s)+" desmarcado.");});
   document.querySelectorAll("[data-water]").forEach(b=>b.onclick=()=>{
     const d=VIEW_DAY||currentDay();const key="d"+d+"-"+ME;const doc=JSON.parse(JSON.stringify(dayDoc(d,ME)));doc.m=doc.m||{};const before=doc.w||0;
     doc.w=Math.max(0,before+Number(b.dataset.water));saveLater("dias",key,doc,600);
@@ -995,6 +1001,11 @@ document.getElementById("me-l").onclick=()=>{ME="leticia";LS.set("pd-eu",ME);ren
 document.querySelectorAll("nav.bottom button").forEach(b=>b.onclick=()=>{if(b.dataset.go==="hoje"){VIEW_DAY=null;if(location.hash==="#hoje"){render();return;}}go(b.dataset.go);});
 window.addEventListener("hashchange",readHash);
 readHash();
+/* Atualização automática: se saiu versão nova do site, recarrega (evita celular preso numa versão antiga) */
+async function checkUpdate(){try{if(!window.APP_VER||location.protocol==="file:")return;
+  const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
+  if(j.v&&j.v!==window.APP_VER&&sessionStorage.getItem("pd-upd")!==j.v){sessionStorage.setItem("pd-upd",j.v);await fetch(location.pathname,{cache:"reload"}).catch(()=>{});location.reload();}}catch(e){}}
+if(window.APP_VER){checkUpdate();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate();});}
 initStore().then(()=>{if(MODE!=="db"){if("Notification" in window&&Notification.permission==="granted")swReg();setInterval(localTick,30000);setTimeout(localTick,3000);}});
 </script>
 

@@ -85,6 +85,18 @@ avisos.forEach(doc => {
 });
 
 let sent = 0;
+// Modo teste (disparo manual): manda um aviso para todos os aparelhos ativos e termina
+if (process.env.TESTE === "true") {
+  let n = 0;
+  for (const [code, info] of duplas) for (const t of info.tokens) {
+    n++;
+    const r = await sendPush(t.token, { tag: "teste", title: "Teste de notificação ✅", body: `Está funcionando! Os lembretes vão chegar aqui (${t.pessoa}).` });
+    if (r.ok) sent++;
+    else { console.warn("falha no envio:", r.erro); if (r.dead) await db.collection("duplas").doc(code).collection("avisos").doc(t.id).update({ ativo: false }).catch(() => {}); }
+  }
+  console.log(`TESTE · aparelhos ativos: ${n} · enviados: ${sent}`);
+  process.exit(0);
+}
 for (const [code, info] of duplas) {
   const base = db.collection("duplas").doc(code);
   let from = now.min - 15;

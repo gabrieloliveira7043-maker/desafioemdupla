@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: "*/10 * * * *"
   workflow_dispatch:
+    inputs:
+      teste:
+        description: "Mandar uma notificação de teste agora"
+        type: boolean
+        default: false
 concurrency: lembretes
 permissions:
   contents: read
@@ -23,3 +28,5 @@ jobs:
           node-version: 20
       - run: npm install --no-save --no-audit --no-fund @google-cloud/firestore@7 google-auth-library@9
       - run: node scripts/lembretes.mjs
+        env:
+          TESTE: ${{ inputs.teste }}

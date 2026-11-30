@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
-<script>window.APP_VER="ac24cf061c4a"</script>
+<script>window.APP_VER="59e77caf64f7"</script>
 </head>
 <body>
 <title>Protocolo em Dupla</title>
@@ -656,7 +656,8 @@ function dueEvents(p,fromMin,toMin){
     out.push(s==="ritual"?{tag:"ritual",title:"Bom dia! Água + shot",body:"Beba "+ph.agua+" de água e tome o shot. Dia "+d+" · Fase "+f+"."}
       :{tag:"ref-"+s,title:SLOTN[s]+" · dia "+d,body:"Sugestão de hoje: "+sug+". Toque para ver as opções e marcar."});}});
   if(cfg.on.agua&&w<goal){const a=hm(cfg.aguaInicio),b=hm(cfg.aguaFim),step=Math.max(15,+cfg.aguaCada||60);let hit=null;for(let t=a;t!=null&&b!=null&&t<=b;t+=step)if(inW(t))hit=t;
-    if(hit!=null)out.push({tag:"agua",title:"Hora de beber água",body:"Você está em "+(w/1000).toLocaleString("pt-BR",{maximumFractionDigits:2})+" de "+(goal/1000).toLocaleString("pt-BR")+" L hoje."});}
+    if(hit!=null){const falta=goal-w,rest=Math.floor((b-hit)/step)+1,ml=Math.max(50,Math.ceil(falta/rest/50)*50),L=x=>(x/1000).toLocaleString("pt-BR",{maximumFractionDigits:2});
+      out.push({tag:"agua",title:"Beba "+Math.min(ml,falta)+" ml de água agora",body:"Faltam "+L(falta)+" L para a meta de "+L(goal)+" L. Você já tomou "+L(w)+" L hoje."});}}
   if(cfg.on.preparo&&inW(hm(cfg.preparo))){const wk=weekOf(d),r=(d-1)%7;
     if(d===1)out.push({tag:"prep",title:"Preparo 1 da semana 1",body:"Separe e cozinhe as bases dos dias 1 a 3. A lista está em Lista → Por semana."});
     if(d%7===0&&d<63)out.push({tag:"prep",title:"Amanhã começa a semana "+(wk+1),body:"Faça o Preparo 1 hoje: "+PREP[wk][0]+"."});

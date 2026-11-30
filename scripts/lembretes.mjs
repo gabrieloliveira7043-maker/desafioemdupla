@@ -61,7 +61,11 @@ function events(cfg, d, doc, goal, from, to) {
   if (cfg.on.agua && w < goal) {
     const a = hm(cfg.aguaInicio), b = hm(cfg.aguaFim), step = Math.max(15, +cfg.aguaCada || 60); let hit = null;
     for (let t = a; t != null && b != null && t <= b; t += step) if (inW(t)) hit = t;
-    if (hit != null) out.push({ tag: "agua", title: "Hora de beber água", body: `Você está em ${L(w)} de ${L(goal)} L hoje.` });
+    if (hit != null) {
+      // Quanto beber agora: o que falta dividido pelos avisos que ainda restam hoje (contando este), em múltiplos de 50 ml
+      const falta = goal - w, rest = Math.floor((b - hit) / step) + 1, ml = Math.min(falta, Math.max(50, Math.ceil(falta / rest / 50) * 50));
+      out.push({ tag: "agua", title: `Beba ${ml} ml de água agora`, body: `Faltam ${L(falta)} L para a meta de ${L(goal)} L. Você já tomou ${L(w)} L hoje.` });
+    }
   }
   if (cfg.on.preparo && inW(hm(cfg.preparo))) {
     const wk = Math.ceil(d / 7), r = (d - 1) % 7;

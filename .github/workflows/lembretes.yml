@@ -13,6 +13,9 @@ on:
           - agua
           - agua:gabriel
           - agua:leticia
+          - refeicao
+          - refeicao:gabriel
+          - refeicao:leticia
         default: nenhum
 concurrency: lembretes
 permissions:

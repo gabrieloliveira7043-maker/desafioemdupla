@@ -56,7 +56,7 @@ function events(cfg, d, doc, goal, from, to) {
   if (cfg.on.refeicoes) for (const s of ORDER(f)) if (inW(hm(cfg[s])) && !m[s]) {
     out.push(s === "ritual"
       ? { tag: "ritual", title: "Bom dia! Água + shot", body: `Beba ${PH[f - 1][2]} de água e tome o shot. Dia ${d} · Fase ${f}.` }
-      : { tag: "ref-" + s, title: `${SLOTN[s]} · dia ${d}`, body: sug(d, s) ? `Sugestão de hoje: ${sug(d, s)}. Toque para ver as opções e marcar.` : "Toque para ver as opções e marcar." });
+      : { tag: "ref-" + s, title: `${SLOTN[s]} · dia ${d}`, body: sug(d, s) ? `Sugestão de hoje: ${sug(d, s)}. Toque para responder se fez.` : "Toque para responder se fez." });
   }
   if (cfg.on.agua && w < goal) {
     const a = hm(cfg.aguaInicio), b = hm(cfg.aguaFim), step = Math.max(15, +cfg.aguaCada || 60); let hit = null;
@@ -130,7 +130,31 @@ for (const [code, info] of [...duplas]) {
 
 let sent = 0;
 // Modo teste (disparo manual): manda um aviso para todos os aparelhos ativos e termina
+async function guardaEtapas(base, pessoa, d, evs) {
+  const itens = {};
+  for (const ev of evs) if (ev.tag !== "agua") itens[ev.tag] = { t: nowMs, d, title: ev.title, respondido: false };
+  if (Object.keys(itens).length) await base.collection("avisos").doc("etapas-" + pessoa).set({ itens }, { merge: true });
+}
 const TIPO = process.env.TESTE || "";
+if (TIPO.startsWith("refeicao")) {
+  // Teste de refeição: manda o lembrete da próxima refeição ainda não marcada e deixa a pergunta pronta no app
+  const so = TIPO.split(":")[1] || "";
+  for (const [code, info] of duplas) {
+    const base = db.collection("duplas").doc(code);
+    const conc = ((await base.collection("progresso").doc("geral").get()).data() || {}).concluidos || {};
+    let d = 1; while (d < 63 && conc[d]) d++;
+    for (const pessoa of [...new Set(info.tokens.map(t => t.pessoa))].filter(p => !so || p === so)) {
+      const m = ((await base.collection("dias").doc(`d${d}-${pessoa}`).get()).data() || {}).m || {};
+      const s = ORDER(phaseOf(d)).find(x => x !== "ritual" && !m[x]) || "almoco";
+      const ev = { tag: "ref-" + s, title: `${SLOTN[s]} · dia ${d}`, body: sug(d, s) ? `Sugestão de hoje: ${sug(d, s)}. Toque para responder se fez.` : "Toque para responder se fez." };
+      await guardaEtapas(base, pessoa, d, [ev]);
+      for (const t of info.tokens.filter(t => t.pessoa === pessoa)) { const r = await sendPush(t.token, ev); if (r.ok) sent++; else console.warn("falha no envio:", r.erro); }
+      console.log(`TESTE REFEIÇÃO · ${pessoa} · dia ${d} · ${SLOTN[s]}`);
+    }
+  }
+  console.log(`TESTE REFEIÇÃO · enviados: ${sent}`);
+  process.exit(0);
+}
 if (TIPO.startsWith("agua")) {
   // Teste da água: manda um lembrete de água real (com a quantidade calculada) e deixa a pergunta pronta no app
   const so = TIPO.split(":")[1] || "";
@@ -187,6 +211,8 @@ for (const [code, info] of duplas) {
       // Guarda o lembrete de água para o app perguntar "Você bebeu X ml?" quando a pessoa abrir
       const ag = evs.find(e => e.tag === "agua");
       if (ag) await base.collection("avisos").doc("agua-" + pessoa).set({ t: nowMs, ml: ag.ml, d: ag.d, respondido: false });
+      // As outras etapas (refeições, shot, preparo, compras) viram perguntas de Sim/Não no app
+      await guardaEtapas(base, pessoa, d, evs);
       for (const ev of evs) for (const t of toks) {
         const r = await sendPush(t.token, ev);
         if (r.ok) sent++;

@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
-<script>window.APP_VER="33cac7ab21bc"</script>
+<script>window.APP_VER="acb0fb9e60f6"</script>
 </head>
 <body>
 <title>Protocolo em Dupla</title>
@@ -658,7 +658,7 @@ function dueEvents(p,fromMin,toMin){
   const inW=t=>t!=null&&t>fromMin&&t<=toMin;
   if(cfg.on.refeicoes)SLOT_ORDER(f).forEach(s=>{if(inW(hm(cfg[s]))&&!m[s]){const sug=D[d-1].s[s];
     out.push(s==="ritual"?{tag:"ritual",title:"Bom dia! Água + shot",body:"Beba "+ph.agua+" de água e tome o shot. Dia "+d+" · Fase "+f+"."}
-      :{tag:"ref-"+s,title:SLOTN[s]+" · dia "+d,body:"Sugestão de hoje: "+sug+". Toque para ver as opções e marcar."});}});
+      :{tag:"ref-"+s,title:SLOTN[s]+" · dia "+d,body:"Sugestão de hoje: "+sug+". Toque para responder se fez."});}});
   if(cfg.on.agua&&w<goal){const a=hm(cfg.aguaInicio),b=hm(cfg.aguaFim),step=Math.max(15,+cfg.aguaCada||60);let hit=null;for(let t=a;t!=null&&b!=null&&t<=b;t+=step)if(inW(t))hit=t;
     if(hit!=null){const falta=goal-w,rest=Math.floor((b-hit)/step)+1,ml=Math.max(50,Math.ceil(falta/rest/50)*50),L=x=>(x/1000).toLocaleString("pt-BR",{maximumFractionDigits:2});
       out.push({tag:"agua",ml:Math.min(ml,falta),d,title:"Beba "+Math.min(ml,falta)+" ml de água agora",body:"Faltam "+L(falta)+" L para a meta de "+L(goal)+" L. Você já tomou "+L(w)+" L hoje."});}}
@@ -681,7 +681,8 @@ function localTick(){
   if(MODE==="fb"&&pushOn()&&serverAlive())return; // o servidor já manda
   const now=spNow(),key="pd-tick-"+ME,last=LS.get(key,null);let from=now.min-1;
   if(last&&last.date===now.date)from=Math.max(last.min,now.min-20);
-  if(now.min>from)dueEvents(ME,from,now.min).forEach(ev=>{notify(ev);if(ev.tag==="agua")save("avisos","agua-"+ME,{t:Date.now(),ml:ev.ml,d:ev.d,respondido:false});});
+  if(now.min>from)dueEvents(ME,from,now.min).forEach(ev=>{notify(ev);if(ev.tag==="agua")save("avisos","agua-"+ME,{t:Date.now(),ml:ev.ml,d:ev.d,respondido:false});
+    else{const id="etapas-"+ME,cur=JSON.parse(JSON.stringify((S.avisos||{})[id]||{itens:{}}));cur.itens=cur.itens||{};cur.itens[ev.tag]={t:Date.now(),d:currentDay(),title:ev.title,respondido:false};save("avisos",id,cur);}});
   LS.set(key,now);
 }
 async function enablePush(){
@@ -749,7 +750,27 @@ function render(){
 let WQ="ask";
 function aguaPendente(){const a=S.avisos&&S.avisos["agua-"+ME];if(!a||a.respondido||!a.ml)return null;
   if(Date.now()-(a.t||0)>3*3600000||a.d!==currentDay())return null;return a;}
-function aguaPerguntaHtml(){const a=aguaPendente();if(!a)return "";
+/* Etapas (refeições, shot, preparo, compras): pergunta Sim/Não depois do lembrete */
+function etapaPendente(){const doc=S.avisos&&S.avisos["etapas-"+ME];if(!doc||!doc.itens)return null;const cur=currentDay(),m=dayDoc(cur,ME).m||{};
+  const l=Object.entries(doc.itens).filter(([tag,x])=>x&&!x.respondido&&x.d===cur&&Date.now()-(x.t||0)<6*3600000&&!(tag.startsWith("ref-")&&m[tag.slice(4)])&&!(tag==="ritual"&&m.ritual))
+    .sort((a,b)=>a[1].t-b[1].t);return l.length?{tag:l[0][0],...l[0][1]}:null;}
+function etapaPergunta(e){const s=e.tag.startsWith("ref-")?e.tag.slice(4):null;
+  if(e.tag==="ritual")return "Você tomou a água + shot ao acordar?";
+  if(s)return "Você fez "+(s==="ceia"?"a ":"o ")+SLOT_NAME(s).toLowerCase()+" de hoje?";
+  if(e.tag==="prep")return "Você fez o preparo? ("+e.title+")";
+  if(e.tag==="compras")return "Você viu a lista da compra do mês?";
+  return e.title+"?";}
+function etapaHtml(){const e=etapaPendente();if(!e)return "";const s=e.tag.startsWith("ref-")?e.tag.slice(4):(e.tag==="ritual"?"ritual":null);
+  const sugName=s?D[e.d-1].s[s]:null;
+  return `<div class="wq-back" role="dialog" aria-modal="true" aria-labelledby="wq-t"><div class="card stack wq"><h2 id="wq-t">${esc(etapaPergunta(e))}</h2>
+    <p class="muted small">Lembrete das ${esc(new Date(e.t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}))}.${sugName?" Sugestão do dia: "+esc(sugName)+". Se fez outra opção, dá para trocar depois na tela Hoje.":""}</p>
+    <div class="row"><button class="btn primary" data-et="sim">Sim, fiz</button><button class="btn" data-et="nao">Não</button></div></div></div>`;}
+function etapaResponder(sim){const e=etapaPendente();if(!e)return;const s=e.tag.startsWith("ref-")?e.tag.slice(4):(e.tag==="ritual"?"ritual":null);
+  if(sim&&s){const f=phaseOf(e.d).n,opts=slotsFor(f)[s]||[],sugName=D[e.d-1].s[s],o=opts.find(x=>x.sug&&x.sug.includes(sugName))||opts[0];
+    if(o){const doc=JSON.parse(JSON.stringify(dayDoc(e.d,ME)));doc.m=doc.m||{};doc.m[s]=o.id;save("dias","d"+e.d+"-"+ME,doc);toast(SLOT_NAME(s)+" marcado: "+o.t+".");}}
+  else toast(sim?"Boa! Registrado.":"Sem problema. Registrado.");
+  const id="etapas-"+ME,cur=JSON.parse(JSON.stringify(S.avisos[id]));cur.itens[e.tag]=Object.assign({},cur.itens[e.tag],{respondido:true,resposta:sim?"sim":"nao",em:Date.now()});save("avisos",id,cur);render();}
+function aguaPerguntaHtml(){const a=aguaPendente();if(!a)return etapaHtml();
   const L=x=>(x/1000).toLocaleString("pt-BR",{maximumFractionDigits:2}),w=dayDoc(a.d,ME).w||0,goal=goalOf(ME);
   let body;
   if(WQ==="ask")body=`<h2 id="wq-t">Você bebeu ${a.ml} ml de água?</h2><p class="muted small">Foi o que o lembrete das ${esc(new Date(a.t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}))} pediu. Hoje você está em ${L(w)} de ${L(goal)} L.</p>
@@ -963,6 +984,7 @@ function bind(){
     if(k==="sim")aguaResponder(a.ml,"sim");else if(k==="nada")aguaResponder(0,"nada");
     else if(k==="ok"){const v=Math.round(+document.getElementById("wq-ml").value);if(!(v>=10&&v<=3000)){toast("Digite entre 10 e 3000 ml.");return;}aguaResponder(v,"outra");}
     else{WQ=k==="voltar"?"ask":k;render();}});
+  document.querySelectorAll("[data-et]").forEach(b=>b.onclick=()=>etapaResponder(b.dataset.et==="sim"));
   document.querySelectorAll("[data-wqml]").forEach(b=>b.onclick=()=>aguaResponder(+b.dataset.wqml,"outra"));
   document.querySelectorAll("[data-unpick]").forEach(b=>b.onclick=e=>{e.stopPropagation();
     const [s,d]=b.dataset.unpick.split("|");const doc=JSON.parse(JSON.stringify(dayDoc(+d,ME)));doc.m=doc.m||{};delete doc.m[s];OPEN[d+s]=true;

@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
-<script>window.APP_VER="4b51c8118de0"</script>
+<script>window.APP_VER="8fae23acb34f"</script>
 </head>
 <body>
 <title>Protocolo em Dupla</title>
@@ -84,6 +84,8 @@ nav.bottom button[aria-current="page"]{color:var(--primary);background:var(--pri
 .slot>header .t{display:flex;align-items:center;gap:10px;min-width:0}
 .slot .chk{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;color:transparent}
 .slot.done .chk{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+button.chk{padding:0;background:none;cursor:pointer;font:inherit;position:relative}
+button.chk::after{content:"";position:absolute;inset:-8px}
 .slot .chk svg{width:16px;height:16px}
 .slot .who{display:flex;gap:4px;flex:none}
 .wq-back{position:fixed;inset:0;background:rgba(15,40,25,.45);display:flex;align-items:flex-end;justify-content:center;z-index:60;padding:16px}
@@ -846,11 +848,11 @@ function vHoje(v){
     <div class="stack" style="gap:8px"><h3>Água de ${PEOPLE.find(p=>p.id===ME).nome}</h3><div class="tiny muted">Ao acordar: ${ph.agua}. Meta do dia: ${(goal/1000).toLocaleString("pt-BR")} L.</div>
     <div class="wbtns"><button data-water="250">+250 ml</button><button data-water="500">+500 ml</button><button data-water="750">+750 ml</button><button class="minus" data-water="-250" aria-label="Tirar 250 ml">−250</button></div></div></section>`;
   h+=`<div class="row" style="justify-content:space-between"><h2>Refeições do dia</h2><div class="seg" role="group" aria-label="Gramas"><button data-dupla="0" aria-pressed="${!DUPLA}">Pessoa</button><button data-dupla="1" aria-pressed="${DUPLA}">Dupla</button></div></div>
-  <p class="small muted" style="margin:-4px 0 0">Toque na opção que você fez para marcar. A estrela mostra a sugestão do cardápio do manual para hoje, com as gramas calculadas.</p>`;
+  <p class="small muted" style="margin:-4px 0 0">Toque na bolinha para marcar como feito (vale a sugestão do dia) ou abra e toque na opção que você fez. A estrela mostra a sugestão do cardápio do manual para hoje, com as gramas calculadas.</p>`;
   SLOT_ORDER(f).forEach(s=>{
     const sel=mdoc.m&&mdoc.m[s];const sugName=dd.s[s];const key=d+s;const collapsed=OPEN[key]===undefined?!!sel:!OPEN[key];
     h+=`<section class="card slot ${sel?"done":""} ${collapsed?"collapsed":""}"><header data-toggle="${key}" role="button" tabindex="0" aria-expanded="${!collapsed}">
-      <div class="t"><span class="chk">${ICON.check}</span><div style="min-width:0"><h3>${SLOT_NAME(s)}${s==="ceia"?' <span class="tiny muted">(opcional)</span>':""}</h3><div class="tiny muted">${sel?"Feito: "+esc(optTitle(slots[s],sel)):"Sugestão: "+esc(sugName)+" · "+(MK[sugName]||0)+" kcal"}</div></div></div>
+      <div class="t"><button type="button" class="chk" data-quick="${s}|${d}" aria-pressed="${!!sel}" aria-label="${sel?"Desmarcar":"Marcar como feito"}: ${SLOT_NAME(s)}">${ICON.check}</button><div style="min-width:0"><h3>${SLOT_NAME(s)}${s==="ceia"?' <span class="tiny muted">(opcional)</span>':""}</h3><div class="tiny muted">${sel?"Feito: "+esc(optTitle(slots[s],sel)):"Sugestão: "+esc(sugName)+" · "+(MK[sugName]||0)+" kcal"}</div></div></div>
       <div class="row" style="gap:8px;flex-wrap:nowrap">${sel?`<button class="unpick" data-unpick="${s}|${d}" aria-label="Desmarcar ${SLOT_NAME(s)}">Desmarcar</button>`:""}<div class="who">${PEOPLE.map(p=>{const dm=dayDoc(d,p.id).m||{};return `<span class="av ${dm[s]?"on":""}" title="${p.nome}">${p.ini}</span>`;}).join("")}</div>${ICON.chev}</div></header>
       <div class="body">${slots[s].map(o=>optHtml(o,s,sel,sugName,d)).join("")}
       ${ORIENT[s]?`<details class="orient"><summary>Orientações do plano</summary><p>${esc(ORIENT[s])}</p></details>`:""}</div></section>`;
@@ -1025,6 +1027,13 @@ function bind(){
     else{WQ=k==="voltar"?"ask":k;render();}});
   document.querySelectorAll("[data-et]").forEach(b=>b.onclick=()=>etapaResponder(b.dataset.et==="sim"));
   document.querySelectorAll("[data-wqml]").forEach(b=>b.onclick=()=>aguaResponder(+b.dataset.wqml,"outra"));
+  // Bolinha do cabeçalho: marca a opção sugerida do dia (ou desmarca, se já estava feito)
+  document.querySelectorAll("[data-quick]").forEach(b=>{b.onkeydown=e=>e.stopPropagation();b.onclick=e=>{e.stopPropagation();
+    const [s,ds]=b.dataset.quick.split("|"),d=+ds,doc=JSON.parse(JSON.stringify(dayDoc(d,ME)));doc.m=doc.m||{};
+    if(doc.m[s]){delete doc.m[s];OPEN[d+s]=true;save("dias","d"+d+"-"+ME,doc);render();toast(SLOT_NAME(s)+" desmarcado.");return;}
+    const opts=slotsFor(phaseOf(d).n)[s]||[],sugName=D[d-1].s[s],o=opts.find(x=>x.sug&&x.sug.includes(sugName))||opts[0];if(!o)return;
+    doc.m[s]=o.id;OPEN[d+s]=false;save("dias","d"+d+"-"+ME,doc);render();
+    const st=personDayStats(d,ME);toast(st.full?"Todas as refeições do dia feitas!":SLOT_NAME(s)+" marcado: "+o.t+". Se fez outra opção, toque nela.");};});
   document.querySelectorAll("[data-unpick]").forEach(b=>b.onclick=e=>{e.stopPropagation();
     const [s,d]=b.dataset.unpick.split("|");const doc=JSON.parse(JSON.stringify(dayDoc(+d,ME)));doc.m=doc.m||{};delete doc.m[s];OPEN[d+s]=true;
     save("dias","d"+d+"-"+ME,doc);render();toast(SLOT_NAME(s)+" desmarcado.");});
